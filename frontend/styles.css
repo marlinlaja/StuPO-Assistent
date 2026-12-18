@@ -1,5 +1,15 @@
-/* StuPO-Assistent: drei Spalten (Dokumente, PDF, Assistent), Inhalte in Zeilen getrennt durch feine Linien, kaum Rundungen,
-   ein Akzent (RWTH-Blau). Schrift- und Symbolgrößen, Textfarben und Linien kommen aus den Variablen in :root. */
+/* StuPO-Assistent: drei Spalten (Dokumente, PDF, Assistent) auf Weiß.
+
+   Regeln, damit alles zusammenpasst:
+   - Schatten statt Linien: Was sich abheben soll (Seitenleisten, PDF-Seiten, Eingabe, Menüs), bekommt immer denselben weichen
+     Schatten, nie eine Kontur. Kopfleisten haben keine Trennlinie, der Inhalt blendet darunter aus.
+   - Ein Akzent (RWTH-Blau) für Senden, Haken, Ausgewähltes und Festgehaltenes. Hover ist immer --hover, ausgewählt --selected.
+   - Rundung wächst mit der Größe: --r-s für kleine Bedienelemente bis 32 px, --r-m für Zeilen und Menüs, --r-l für Flächen
+     (Eingabe, Frage-Blase). Von den Knöpfen ist nur Senden rund.
+   - Symbole: 18 px in den Leisten, 16 px im Inhalt, 14 px in den kleinen Knöpfen der Marken, immer 1,5 px Strich, Farbe
+     --text-muted, beim Darüberfahren --text.
+   - Bewegung: Hover-Farben in 0,12 s, Formwechsel und Gleiten in 0,3 s mit --ease-out, Ein- und Ausblenden 0,2 bis 0,35 s.
+     Wer "Bewegung reduzieren" eingestellt hat, sieht nichts davon (hier ganz unten, app.js, pdf-scroll.js). */
 
 *,
 *::before,
@@ -18,7 +28,7 @@
   font-weight: 400 600;
   font-display: swap;
   src: url("fonts/geist-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
@@ -27,85 +37,95 @@
   font-weight: 400 600;
   font-display: swap;
   src: url("fonts/geist-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308, U+329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 
 
-/* --- Gestaltung --- */
+/* --- Werte --- */
 
 :root {
-  /* Flächen und Linien */
+  /* Flächen: alles liegt auf Weiß; darüberfahren --hover, drücken --pressed */
   --bg: #ffffff;
-  --bg-soft: #fafafa;
-  --bg-hover: #f4f4f5;
-  --canvas: #efefef;
-  --line: #d4d4d4;
-  --line-strong: #d4d4d4;
+  --hover: #ececee;
+  --pressed: #e2e2e5;
+  --line: #e7e7e9;
+  --line-strong: #d6d6da;
   --line-width: 1px;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --fill: #e9ebee;
-  --fill-hover: #dfe2e6;
 
-  /* Text */
-  /* Textfarben: drei Rollen. --text für Inhalt und Namen, --text-muted für Zweitrangiges (Beschriftungen, Hinweise, Knöpfe im
-     Ruhezustand), --text-faint für Drittrangiges (Zähler, Trennzeichen, Platzhalter-ähnliche Angaben). Beim Darüberfahren
-     wird --text-muted zu --text. */
-  --text: #111111;
-  --text-muted: #737373;
-  --text-faint: #a8a8a8;
-
-  /* Akzent: RWTH-Blau */
-  --accent: #00549f;
-  --accent-hover: #00437f;
-  --accent-active: #00305a;
-  --accent-soft: #edf3fa;
-  --accent-soft-active: #dce8f6;
-  --focus-ring: 0 0 0 2px rgba(0, 84, 159, 0.3);
+  /* Text in drei Rollen: --text für Inhalt und Namen, --text-muted für Zweitrangiges (Beschriftungen, Hinweise, Symbole in Ruhe),
+     --text-faint für Drittrangiges (Zähler, Platzhalter) */
+  --text: #111113;
+  --text-muted: #6e6e74;
+  --text-faint: #a3a3a8;
   --danger: #c8372d;
 
-  /* Form */
-  --radius: 3px;
-  --row-padding: 14px 20px;
-  --bar-height: 52px;
-  /* Größenkonzept für kleine Bedienelemente: Toolbar des PDFs, Marken im Kontext, ältere Fassungen in der Liste */
-  --ui-height: 26px;
+  /* Akzent: RWTH-Blau. Ausgewählt ist hellblau, gedrückt oder hervorgehoben eine Stufe dunkler */
+  --accent: #00549f;
+  --accent-hover: #004683;
+  --accent-active: #003a6d;
+  --on-accent: #ffffff;
+  --accent-soft: #e8f1fa;
+  --selected: #dbe8f6;
+  --selected-pressed: #cddff3;
+  --focus-ring: 0 0 0 2px rgba(0, 84, 159, 0.3);
 
-  /* Schriftgrößen: drei Stufen für die ganze Oberfläche. s = alles Zweite (Marken, Toolbar, Zeilen, Überschriften der Gruppen,
-     Hinweise), m = alles Hauptsächliche (Chat, Eingabe, Namen, Knöpfe), l = der Titel oben links. */
+  /* Ein Schatten für alles: Eingabe, PDF-Seiten und Menüs werfen ihn, die Seitenleisten als Verlauf derselben Farbe */
+  --shadow-color: rgba(0, 0, 0, 0.12);
+  --shadow: 0 4px 24px var(--shadow-color);
+
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 20px;
+
+  /* Schriftgrößen: s für alles Zweite (Marken, Leisten, Hinweise, Überschriften der Gruppen), m für alles Hauptsächliche (Chat,
+     Eingabe, Namen), l für den Titel oben links */
+  --font: Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
   --font-s: 12px;
   --font-m: 14px;
   --font-l: 16px;
-  /* Symbolgrößen: zwei Stufen. s in Marken, Toolbar und Knöpfen, m bei Haken, Pfeilen und dem Token-Ring. */
-  --icon-s: 14px;
-  --icon-m: 16px;
-  --arrow-size: 30px;
-  /* Abstand der Einklappfeile nach oben und zur Seite ist gleich */
-  --arrow-inset: calc((var(--bar-height) - var(--arrow-size)) / 2);
-  --font: Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
 
-  /* Markierungen (Zitate im PDF und im Chat): eine flache Farbe, ohne Verlauf und Rand */
-  --highlight-color: #ffd53d;
-  --highlight-opacity: 0.7;
-  /* Suchtreffer im PDF sind blau, damit sie sich von den Belegen unterscheiden */
-  --search-hit: rgba(111, 177, 245, 0.5);
-  --search-hit-current: rgba(40, 110, 220, 0.55);
-  /* Farbe je Art eines Belegs, blass und in Standardfarben: Grün = belegt (sicher), Gelb = abgeleitet (prüfen), Blau =
-     Hinweis ohne Quelle (neutral, eine Einordnung), Rot = die Antwort nannte eine Quelle, ein Zitat dazu wurde aber nicht
-     gefunden (prüfen). Im Chat gelten die hellen Töne (-soft). Im PDF werden nur belegt und abgeleitet markiert, dort etwas
-     kräftiger, weil die Markierung halbtransparent liegt. */
+  --icon-m: 16px;
+  --icon-bar: 18px;
+  --control: 32px;
+  --row: 38px;
+  --ui-height: 26px;
+  --bar-height: 52px;
+  /* Abstand der Einklapppfeile nach oben und zur Seite ist gleich */
+  --arrow-inset: calc((var(--bar-height) - var(--control)) / 2);
+  /* Rechter Rand der scrollenden Bereiche, den das Ausblenden unter den Leisten frei lässt: dort liegt der Scrollbalken */
+  --scrollbar-lane: 14px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Farbe je Art eines Belegs: Grün = belegt (sicher), Gelb = abgeleitet (prüfen), Blau = Hinweis ohne Quelle (eine Einordnung),
+     Rot = die Antwort nannte eine Quelle, ein Zitat dazu wurde aber nicht gefunden (prüfen). Im Chat gelten die hellen Töne
+     (-soft). Im PDF werden nur belegt und abgeleitet markiert, dort kräftiger, weil die Markierung halbtransparent liegt. */
   --kind-belegt: #86cfa1;
   --kind-belegt-soft: #d9efe0;
   --kind-abgeleitet: #f2d96a;
   --kind-abgeleitet-soft: #fbf1c9;
   --kind-hinweis-soft: #dce8f8;
   --kind-nicht-gefunden-soft: #f8dada;
+  /* Markierungen (Zitate im PDF und im Chat): eine flache Farbe, ohne Verlauf und Rand */
+  --highlight-color: #ffd53d;
+  --highlight-opacity: 0.7;
   --highlight-radius: 5px;
   --highlight-sweep: 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   --highlight-stagger: 70ms;
   --citation-in: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   --citation-out: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Suchtreffer im PDF sind blau, damit sie sich von den Belegen unterscheiden */
+  --search-hit: rgba(111, 177, 245, 0.5);
+  --search-hit-current: rgba(40, 110, 220, 0.55);
+
+  /* Ladeplatzhalter: ein heller Streifen, der in einem Zug über den ganzen Bildschirm läuft */
+  --sk-hi: #f4f4f6;
+  --sk-shimmer: linear-gradient(100deg, var(--hover) 35%, var(--sk-hi) 50%, var(--hover) 65%) fixed 100% 0 / 300% 100%;
 }
+
+
+
+/* --- Grundlagen --- */
 
 html,
 body {
@@ -224,8 +244,8 @@ select {
   height: 34px;
   padding: 0 28px 0 10px;
   border: 0;
-  border-radius: var(--radius);
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 3.8L5 1.6l2.5 2.2M2.5 6.2L5 8.4l2.5-2.2' fill='none' stroke='%23737373' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border-radius: var(--r-s);
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 3.8L5 1.6l2.5 2.2M2.5 6.2L5 8.4l2.5-2.2' fill='none' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center;
   font-weight: 500;
   cursor: pointer;
   -webkit-appearance: none;
@@ -237,14 +257,14 @@ select {
 }
 
 select:hover {
-  background-color: var(--bg-hover);
+  background-color: var(--hover);
 }
 
 input[type="search"],
 input[type="number"] {
   height: 30px;
   border: var(--line-width) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--r-s);
   background: var(--bg);
   font-size: var(--font-s);
 }
@@ -254,9 +274,11 @@ input[type="number"]:focus-visible {
   border-color: var(--accent);
 }
 
-/* --- Spalten --- */
 
-/* Jede Spalte beginnt mit einer gleich hohen Leiste, so läuft die Linie durch */
+
+/* --- Spalten: Aufbau --- */
+
+/* Jede Spalte beginnt mit einer gleich hohen Leiste */
 .brand,
 .chat-header,
 .pdf-toolbar {
@@ -266,8 +288,6 @@ input[type="number"]:focus-visible {
   gap: 10px;
   min-height: var(--bar-height);
   padding: 0 20px;
-  border-bottom: var(--line-width) solid var(--line);
-  background: var(--bg);
 }
 
 .documents {
@@ -276,24 +296,21 @@ input[type="number"]:focus-visible {
   width: 320px;
   min-width: 240px;
   max-width: 460px;
-  background: var(--bg);
 }
 
 .viewer {
   display: flex;
+  background: var(--bg);
   flex: 1;
   flex-direction: column;
   min-width: 320px;
-  background: var(--canvas);
 }
 
-/* Ohne PDF bleibt oben eine leere Leiste, damit die Linie nicht abreißt */
+/* Ohne PDF bleibt oben eine leere Leiste, so hoch wie die anderen */
 .viewer:has(.pdf-viewer[hidden])::before {
   content: "";
   flex-shrink: 0;
   height: var(--bar-height);
-  border-bottom: var(--line-width) solid var(--line);
-  background: var(--bg);
 }
 
 .viewer > .hint {
@@ -311,7 +328,6 @@ input[type="number"]:focus-visible {
   width: 420px;
   min-width: 320px;
   max-width: 680px;
-  background: var(--bg);
 }
 
 .pane-body {
@@ -320,14 +336,13 @@ input[type="number"]:focus-visible {
   overflow-y: auto;
 }
 
-/* Trenner: eine feine Linie, beim Darüberfahren und Ziehen blau. Die Trefferfläche (::before) und die blaue Linie
-   (::after) haben feste Maße und blenden nur ein, sonst springt die Linie, wenn sich beim Ziehen die Spalten ändern. */
+/* Trenner: unsichtbar, beim Darüberfahren und Ziehen eine blaue Linie. Die Trefferfläche (::before) und die Linie (::after)
+   haben feste Maße und blenden nur ein, sonst springt die Linie, wenn sich beim Ziehen die Spalten ändern. */
 .divider {
   position: relative;
   z-index: 20;
   flex-shrink: 0;
   width: var(--line-width);
-  background: var(--line);
   cursor: col-resize;
   touch-action: none;
 }
@@ -371,34 +386,6 @@ input[type="number"]:focus-visible {
   margin-left: auto;
 }
 
-/* Dezente Pfeile: nur das Symbol, beim Darüberfahren eine graue Fläche. Wichtig ist die Position (gleicher Abstand nach oben und zur Seite). */
-.collapse-button,
-.expand-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--arrow-size);
-  height: var(--arrow-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--text-muted);
-  transition: background-color 0.12s, color 0.12s;
-}
-
-.collapse-button:hover,
-.expand-button:hover {
-  background: var(--fill);
-  color: var(--text);
-}
-
-.collapse-button svg,
-.expand-button svg {
-  width: var(--icon-m);
-  height: var(--icon-m);
-}
-
 .expand-button {
   position: fixed;
   top: var(--arrow-inset);
@@ -419,11 +406,11 @@ input[type="number"]:focus-visible {
 
 body.left-collapsed .pdf-toolbar,
 body.left-collapsed .viewer:has(.pdf-viewer[hidden])::before {
-  padding-left: calc(var(--arrow-inset) * 2 + var(--arrow-size));
+  padding-left: calc(var(--arrow-inset) * 2 + var(--control));
 }
 
 body.right-collapsed .pdf-toolbar {
-  padding-right: calc(var(--arrow-inset) * 2 + var(--arrow-size));
+  padding-right: calc(var(--arrow-inset) * 2 + var(--control));
 }
 
 /* während des Ziehens: nichts markieren, überall der Spalten-Pfeil, das PDF schluckt die Maus nicht */
@@ -445,7 +432,7 @@ body.resizing .pdf-viewer {
 
 
 
-/* --- Dokumente --- */
+/* --- Seitenleiste: Grundgerüst --- */
 
 .brand h1 {
   font-size: var(--font-l);
@@ -463,25 +450,6 @@ body.resizing .pdf-viewer {
   padding-right: var(--arrow-inset);
 }
 
-/* Studiengang und PO als Zeilen: links die Beschriftung, rechts die Auswahl */
-.selectors {
-  display: grid;
-}
-
-.field {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px 8px 20px;
-  border-bottom: var(--line-width) solid var(--line);
-}
-
-.field > span {
-  color: var(--text-muted);
-  font-size: var(--font-s);
-}
-
 #document-list {
   margin: 0;
   padding: 0;
@@ -494,19 +462,10 @@ body.resizing .pdf-viewer {
   list-style: none;
 }
 
-.group {
-  border-bottom: var(--line-width) solid var(--line);
-}
-
 /* Überschrift der Art: klein und grau, dahinter die Anzahl */
 .group-title {
-  display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 28px 20px 10px;
-  color: var(--text);
-  font-size: var(--font-s);
-  font-weight: 600;
 }
 
 .counter {
@@ -515,34 +474,18 @@ body.resizing .pdf-viewer {
   letter-spacing: 0;
 }
 
-.group-card li + li {
-  border-top: var(--line-width) solid var(--line);
-}
-
-/* Zeilen über die volle Breite; die geöffnete hat einen blauen Streifen links */
 #document-list li[data-id] {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: var(--row-padding);
-  box-shadow: inset 2px 0 0 transparent;
-  transition: background-color 0.12s;
-}
-
-#document-list li[data-id]:hover {
-  background: var(--bg-soft);
-}
-
-#document-list li[data-id].open {
-  background: var(--accent-soft);
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 #document-list li[data-id] > span {
   flex: 1;
   min-width: 0;
-  cursor: pointer;
-  overflow-wrap: anywhere;
+  /* Text bricht beim Verkleinern nicht um, zu lang endet mit Auslassungspunkten */
+  overflow: hidden;
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 .document-name,
@@ -552,61 +495,35 @@ body.resizing .pdf-viewer {
 
 .document-name {
   font-size: var(--font-m);
-  font-weight: 600;
   line-height: 1.35;
 }
 
 .document-details {
-  margin-top: 2px;
   color: var(--text-muted);
   font-size: var(--font-s);
 }
 
 .empty-group {
-  padding: 4px 20px 18px;
   color: var(--text-faint);
   font-size: var(--font-s);
 }
 
-/* In den Kontext: nur ein Haken im Stil der übrigen Symbole (18 px, Linie 1,9 px, runde Enden), ohne Kasten.
-   Nicht gesetzt blass, gesetzt blau, bei einem Teil der Fassungen ein Strich. */
+/* In den Kontext: ein unsichtbares Kästchen als Knopf, das Symbol darüber zeichnet .toggle-icon */
 #document-list input[type="checkbox"] {
   flex-shrink: 0;
-  border-radius: 5px;
   transition: background-color 0.12s;
-  width: 26px;
-  height: 26px;
   margin: 0;
   border: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23a8a8a8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / var(--icon-m) no-repeat;
+  background: none;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
-}
-
-#document-list input[type="checkbox"]:hover {
-  background-color: var(--fill);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23737373' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-#document-list input[type="checkbox"]:checked {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%2300549f' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-#document-list input[type="checkbox"]:indeterminate {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 8h8' fill='none' stroke='%2300549f' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-/* Ältere Versionen: eine eigene Zeile, die die weiteren Zeilen aufklappt; zwischen ihr und dem Hauptdokument steht keine Linie */
-.group-card > .older-versions {
-  border-top: 0;
 }
 
 .older-versions summary {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 20px;
   color: var(--text-muted);
   font-size: var(--font-s);
   cursor: pointer;
@@ -635,70 +552,24 @@ body.resizing .pdf-viewer {
   color: var(--text);
 }
 
-/* Ältere Fassungen als Versionsverlauf: kleine, eingerückte Zeilen ohne Linien, das Häkchen rechts */
 #document-list .older-versions ul {
   position: relative;
-  margin: 0 0 10px;
+  margin: 0 0 6px;
 }
 
+/* Schlichte Zeilen, eingerückt bis unter den Text von „ältere Versionen“ */
 #document-list li.version-entry {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--ui-height);
-  padding: 0 20px 0 32px;
-  border: 0;
-  border-image: none;
-  background: none;
-  box-shadow: none;
+  min-height: 36px;
+  padding: 0 6px 0 23px;
   font-size: var(--font-s);
 }
 
-#document-list li.version-entry:hover {
-  background: var(--bg-soft);
-}
-
-#document-list li.version-entry.open {
-  background: var(--accent-soft);
-}
-
-#document-list li.version-entry > span {
-  flex: 1;
-  min-width: 0;
-  cursor: pointer;
-}
-
-.version-name {
-  font-weight: 500;
-}
-
-.version-note {
-  margin-left: 8px;
-  color: var(--text-muted);
-}
-
-#document-list li.version-entry input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
-  background-size: var(--icon-m);
-}
 
 
-
-/* Linien in der linken Spalte enden 20 px vor dem Rand der Spalte, so breit wie die Lücke der Eingabe rechts (dort
-   links). Die Scrollbar nimmt davon schon etwas weg, ihre Breite setzt app.js in --scrollbar-width. (Die Linie der
-   Kopfzeile bleibt durchgehend, damit sie in die Leiste des Viewers übergeht.) */
-.field,
-.group,
-.group-card li + li {
-  --line-end: max(0px, calc(20px - var(--scrollbar-width, 0px)));
-  border-image: linear-gradient(to right, var(--line) calc(100% - var(--line-end)), transparent calc(100% - var(--line-end))) 1;
-}
-
-
-
-/* --- PDF-Viewer --- */
+/* --- PDF: Viewer --- */
 
 .pdf-viewer {
   display: flex;
@@ -723,11 +594,7 @@ body.resizing .pdf-viewer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: calc(var(--ui-height) - 4px);
-  min-width: calc(var(--ui-height) - 4px);
-  padding: 0 3px;
   border: 0;
-  border-radius: var(--radius);
   background: none;
   color: var(--text-muted);
   font-size: var(--font-s);
@@ -736,19 +603,19 @@ body.resizing .pdf-viewer {
 }
 
 .pdf-toolbar button:hover {
-  background: var(--fill);
+  background: var(--hover);
   color: var(--text);
 }
 
 /* In den Kapseln für Seite und Zoom ist der Hover etwas dunkler */
 .pdf-tool-group:not(.pdf-search-group) button:hover {
-  background: var(--fill-hover);
+  background: var(--pressed);
 }
 
 .pdf-toolbar svg {
   flex-shrink: 0;
-  width: var(--icon-s);
-  height: var(--icon-s);
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 /* Pfad zum Dokument: Studiengang / PO / Art / Fassung, die letzte Stelle dunkel */
@@ -782,22 +649,16 @@ body.resizing .pdf-viewer {
 
 /* Seite und Zoom als kompakte Kapseln: Symbol, Wert, Symbol dicht beieinander */
 .pdf-tool-group:not(.pdf-search-group) {
-  height: var(--ui-height);
-  padding: 0 2px;
-  border-radius: 6px;
-  background: var(--fill);
+  background: var(--hover);
 }
 
 /* Die zugeklappte Lupe hat dieselbe Größe, aber nur beim Darüberfahren einen Hintergrund */
 .pdf-search-group:not(.open) {
-  height: var(--ui-height);
-  padding: 0 2px;
-  border-radius: 6px;
   transition: background-color 0.12s;
 }
 
 .pdf-search-group:not(.open):hover {
-  background: var(--fill-hover);
+  background: var(--pressed);
 }
 
 .pdf-search-group:not(.open) button:hover {
@@ -805,7 +666,6 @@ body.resizing .pdf-viewer {
 }
 
 .pdf-toolbar .pdf-zoom-label {
-  width: 44px;
   padding: 0;
   font-size: var(--font-s);
 }
@@ -829,7 +689,7 @@ body.resizing .pdf-viewer {
 }
 
 #pdf-page-input:hover {
-  background: var(--fill-hover);
+  background: var(--pressed);
 }
 
 .pdf-tool-group > span {
@@ -916,7 +776,9 @@ body.resizing .pdf-viewer {
   position: absolute;
   inset: 0;
   overflow: auto;
-  background: var(--canvas);
+  background: var(--bg);
+  /* Das Ziehen über den Rand übernimmt pdf-scroll.js; so zieht der Browser nicht zusätzlich die ganze Seite mit */
+  overscroll-behavior: contain;
 }
 
 /* PDF.js rechnet die Seitengroesse ohne den Rand der Seite (content-box); mit dem globalen border-box
@@ -995,40 +857,11 @@ body.resizing .pdf-viewer {
 
 
 
-/* --- Assistent --- */
+/* --- Assistent: Nachrichten und Belege --- */
 
 .chat-header {
   justify-content: flex-end;
-  padding-right: var(--arrow-inset);
-  padding-left: var(--arrow-inset);
-}
-
-/* Neuer Chat: ein normaler Knopf im Textsystem (Stufe s, zweitrangig), beim Darüberfahren grau; rechts derselbe Randabstand wie
-   der Einklappknopf links */
-.chat-header #new-chat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--ui-height);
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--text-muted);
-  font-size: var(--font-s);
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background-color 0.12s, color 0.12s;
-}
-
-.chat-header #new-chat svg {
-  width: var(--icon-s);
-  height: var(--icon-s);
-}
-
-.chat-header #new-chat:hover {
-  background: var(--fill);
-  color: var(--text);
+  padding: 0 var(--arrow-inset);
 }
 
 .messages {
@@ -1037,6 +870,10 @@ body.resizing .pdf-viewer {
   overflow-y: auto;
   /* Der seitliche Rand gibt der Markierung der Belege Platz, sonst schneidet das Scrollen sie am Rand ab. */
   padding: 24px 20px 16px 24px;
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 20px),
+    linear-gradient(#000, #000) right / var(--scrollbar-lane) 100% no-repeat;
+  mask: linear-gradient(to bottom, transparent, #000 20px),
+    linear-gradient(#000, #000) right / var(--scrollbar-lane) 100% no-repeat;
 }
 
 .message {
@@ -1045,14 +882,14 @@ body.resizing .pdf-viewer {
   line-height: 1.65;
 }
 
-/* Deine Frage: ein grauer Block rechts, in der Farbe der Zoom-Kapseln und Kontext-Marken (--fill) */
+/* Deine Frage: eine graue Blase rechts */
 .message.user {
   width: fit-content;
   max-width: 88%;
   margin-left: auto;
-  padding: 10px 14px;
-  border-radius: var(--radius);
-  background: var(--fill);
+  padding: 10px 16px;
+  border-radius: var(--r-l);
+  background: var(--hover);
   white-space: pre-wrap;
 }
 
@@ -1142,18 +979,14 @@ body.resizing .pdf-viewer {
   transition: background-color var(--citation-in), box-shadow var(--citation-in);
 }
 
-/* Quellen einer Marke, nach Klick darauf: eine schmale Liste im Stil der Dokumentliste, ohne Innenrand und ohne bunte Streifen,
-   die Zeilen durch feine Linien getrennt. */
+/* Quellen eines Belegs, nach Klick darauf: oben die Art, darunter die Quellen, durch feine Linien getrennt */
 .source-picker {
   position: fixed;
   z-index: 10;
   width: 300px;
   max-height: 360px;
-  overflow-y: auto;
   scrollbar-gutter: auto;
-  border-radius: 3px;
   background: var(--bg);
-  box-shadow: 0 2px 10px rgba(17, 17, 17, 0.12);
   font-size: var(--font-s);
 }
 
@@ -1166,7 +999,7 @@ body.resizing .pdf-viewer {
   width: fit-content;
   margin: 9px 12px;
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: var(--r-s);
   background: var(--kind-belegt-soft);
   color: var(--text);
   font-size: var(--font-s);
@@ -1204,11 +1037,11 @@ body.resizing .pdf-viewer {
 }
 
 .source-picker button:hover {
-  background: var(--bg-hover);
+  background: var(--hover);
 }
 
 .source-picker button:active {
-  background: var(--fill);
+  background: var(--hover);
 }
 
 .source-picker .source-title,
@@ -1240,7 +1073,6 @@ body.resizing .pdf-viewer {
 }
 
 
-
 /* Leerer Chat: oben links ein kurzer Hinweis und die Farben der Belege; mit der ersten Nachricht verschwindet er */
 .messages:empty {
   display: none;
@@ -1259,9 +1091,10 @@ body.resizing .pdf-viewer {
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
-  padding: 24px 24px 16px;
+  /* Die Erklärung steht auf derselben Höhe wie die in der linken Spalte, mit demselben Zeilenabstand */
+  padding: 14px 24px 16px;
   font-size: var(--font-s);
-  line-height: 1.55;
+  line-height: 1.5;
   overflow-y: auto;
 }
 
@@ -1309,32 +1142,28 @@ body.resizing .pdf-viewer {
 
 
 
-/* --- Kontext und Eingabe --- */
+/* --- Eingabe: Grundgerüst --- */
 
-/* Die Eingabe läuft über die volle Breite, oben durch eine Linie getrennt: Kontext, Text, darunter die Leiste mit Aktionen */
-.question-form {
-  position: relative;
-  flex-shrink: 0;
-  background: var(--bg);
-}
-
-/* Die Linie oben läuft rechts bis an die Kante, links lässt sie den Rand der Spalte frei */
-.question-form::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 20px;
-  border-top: var(--line-width) solid var(--line);
-}
-
+/* Höchstens drei Zeilen; was darunter liegt, erreicht man mit Scrollen, ein weiches Ausblenden am unteren Rand zeigt es an
+   (app.js setzt has-more), ohne Scrollbalken neben den Marken. Rechts bleibt in jeder Zeile so viel frei, wie eine Marke beim
+   Darüberfahren wächst (--chip-growth): die Zeilen brechen so um, als wäre eine Marke schon offen, und die zur Seite geschobenen
+   Nachbarn haben immer Platz. */
 .context-documents {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  max-height: 128px;
-  padding: 2px 20px 12px;
+  grid-area: context;
+  gap: 6px;
+  max-height: calc(3 * 28px + 2 * 6px + 4px);
+  padding: 0 40px 4px 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.context-documents.has-more {
+  -webkit-mask: linear-gradient(#000 calc(100% - 22px), transparent);
+  mask: linear-gradient(#000 calc(100% - 22px), transparent);
 }
 
 .context-documents:empty {
@@ -1346,22 +1175,12 @@ body.resizing .pdf-viewer {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  height: var(--ui-height);
-  border-radius: 6px;
-  background: var(--fill);
   font-size: var(--font-s);
-  line-height: var(--ui-height);
-}
-
-.context-chip.pinned {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 .context-chip button {
   display: inline-flex;
   align-items: center;
-  padding: 0 3px;
   border: 0;
   background: none;
   color: inherit;
@@ -1369,19 +1188,9 @@ body.resizing .pdf-viewer {
 
 .context-chip .chip-name {
   min-width: 0;
-  padding-left: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.context-chip .chip-pin,
-.context-chip .chip-remove {
-  opacity: 0.5;
-}
-
-.context-chip.pinned .chip-pin {
-  opacity: 1;
 }
 
 /* Festgehalten: der Pin ist gefüllt */
@@ -1389,37 +1198,21 @@ body.resizing .pdf-viewer {
   fill: currentColor;
 }
 
-.context-chip button:hover {
-  opacity: 1;
-}
-
-.context-chip .chip-remove {
-  padding-right: 5px;
-}
-
 .context-chip svg {
   display: block;
-  width: var(--icon-s);
-  height: var(--icon-s);
 }
 
 .question-form textarea {
   display: block;
   width: 100%;
-  padding: 16px 20px 10px;
   border: 0;
   background: none;
   font-size: var(--font-m);
-  line-height: 1.55;
   resize: none;
 }
 
 .question-form textarea:focus-visible {
   box-shadow: none;
-}
-
-.question-form textarea::placeholder {
-  color: var(--text-muted);
 }
 
 .composer-bar {
@@ -1429,35 +1222,11 @@ body.resizing .pdf-viewer {
   justify-content: flex-end;
 }
 
-/* Feine graue Linie, damit Senden vom Textfeld abgesetzt ist */
-.composer-bar::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 20px;
-  border-top: var(--line-width) solid var(--line);
-}
-
-/* Senden: blaues Quadrat, das bis in die Ecke der Eingabe reicht */
 .composer-bar button[type="submit"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 28px;
   border: 0;
-  border-radius: 0;
-  background: var(--accent);
-  color: #ffffff;
-  font-size: var(--font-m);
-  font-weight: 600;
-  transition: background-color 0.12s;
-}
-
-.composer-bar button[type="submit"]:hover {
-  background: var(--accent-hover);
 }
 
 /* Beim Drücken wird Senden dunkler, statt kleiner */
@@ -1469,21 +1238,10 @@ body.resizing .pdf-viewer {
   background: var(--text-faint);
 }
 
-.composer-bar button[type="submit"]:disabled,
-.composer-bar button[type="submit"].is-exhausted {
-  background: var(--text-faint);
-  cursor: not-allowed;
-}
 
-
-
-/* Ring des Token-Zählers: beginnt oben und füllt sich im Uhrzeigersinn, die Zahlen stehen nur im Tooltip */
+/* Ring des Token-Zählers: beginnt oben und füllt sich im Uhrzeigersinn */
 .token-counter svg {
   transform: rotate(-90deg);
-}
-
-.token-ring-track {
-  stroke: var(--line);
 }
 
 .token-ring-value {
@@ -1491,64 +1249,8 @@ body.resizing .pdf-viewer {
   transition: stroke-dashoffset 0.3s;
 }
 
-/* Token-Zähler unten neben Senden: Knopf mit Ring und Prozent, beim Darüberfahren graue Fläche (--fill) wie bei allen Knöpfen */
-.composer-bar .token-counter {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 30px;
-  margin-right: 12px;
-  padding: 0 8px 0 6px;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--text-muted);
-  font-size: var(--font-s);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.12s, color 0.12s;
-}
 
-.composer-bar .token-counter:hover {
-  background: var(--fill);
-  color: var(--text);
-}
-
-/* Der Ring ist ein Symbol der Stufe m (16 px) */
-.composer-bar .token-counter svg {
-  width: var(--icon-m);
-  height: var(--icon-m);
-}
-
-
-/* Verbindung zur API: ein kleiner, immer grauer Knopf neben dem Token-Ring mit einem Herzschlag. Durchgestrichen heißt keine
-   Verbindung; die Geschwindigkeit steht im Tooltip. */
-.composer-bar .connection-status {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--text-faint);
-  transition: background-color 0.12s, color 0.12s;
-}
-
-.composer-bar .connection-status:hover {
-  background: var(--fill);
-  color: var(--text);
-}
-
-.connection-status svg {
-  width: var(--icon-m);
-  height: var(--icon-m);
-}
-
+/* Verbindung zur API: Herzschlag, durchgestrichen heißt keine Verbindung; die Antwortzeit steht im Tooltip */
 .signal-slash {
   display: none;
 }
@@ -1575,11 +1277,10 @@ body.resizing .pdf-viewer {
 /* --- Klick-Feedback über die Farbe --- */
 
 /* Elemente mit Text sinken beim Drücken nicht ein (app.js), sie werden stattdessen einen Ton dunkler */
-.chat-header #new-chat:active,
-.composer-bar .token-counter:active,
+.sidebar-footer .token-counter:active,
 .pdf-toolbar button:active,
 .older-versions summary:active {
-  background: var(--fill-hover);
+  background: var(--pressed);
   color: var(--text);
 }
 
@@ -1588,19 +1289,11 @@ body.resizing .pdf-viewer {
 }
 
 .context-chip:has(.chip-name:active) {
-  background: var(--fill-hover);
+  background: var(--pressed);
 }
 
 .context-chip.pinned:has(.chip-name:active) {
-  background: var(--accent-soft-active);
-}
-
-#document-list li[data-id]:has(> span:active) {
-  background: var(--fill);
-}
-
-#document-list li[data-id].open:has(> span:active) {
-  background: var(--accent-soft-active);
+  background: var(--selected);
 }
 
 
@@ -1616,7 +1309,6 @@ body.resizing .pdf-viewer {
   width: max-content;
   max-width: 250px;
   padding: 7px 11px;
-  border-radius: 5px;
   background: var(--tooltip-bg);
   color: #f4f5f7;
   font-size: var(--font-s);
@@ -1658,6 +1350,7 @@ body.resizing .pdf-viewer {
 
 
 /* --- Hinweis für zu kleine Fenster --- */
+
 .desktop-notice {
   display: none;
 }
@@ -1673,7 +1366,7 @@ body.resizing .pdf-viewer {
     justify-content: center;
     gap: 14px;
     padding: 32px;
-    background: var(--canvas);
+    background: var(--bg);
     color: var(--text);
     text-align: center;
   }
@@ -1699,8 +1392,8 @@ body.resizing .pdf-viewer {
 
 /* --- Bewegung --- */
 
-/* Kleine Animationen: kurz (unter 250 ms), nur auslaufend, im Zusammenspiel mit app.js (Abschnitt Bewegung). Wer in den
-   Systemeinstellungen "Bewegung reduzieren" gewählt hat, sieht sie nicht (letzte Regel). */
+/* Kleine Animationen im Zusammenspiel mit app.js (Abschnitt Bewegung). Wer in den Systemeinstellungen "Bewegung reduzieren"
+   gewählt hat, sieht sie nicht (letzte Regel dieses Abschnitts). */
 
 /* Wartezustand: drei Punkte, die nacheinander aufleuchten, daneben die Zeit */
 .typing {
@@ -1758,25 +1451,6 @@ body.resizing .pdf-viewer {
   to { opacity: 0; transform: scale(0.96); }
 }
 
-/* Marken im Kontext: wachsen beim Hinzufügen ein, schrumpfen beim Entfernen weg */
-.context-chip.is-entering {
-  animation: chip-in 0.16s var(--ease-out);
-}
-
-.context-chip.is-leaving {
-  pointer-events: none;
-  animation: chip-out 0.14s ease-in forwards;
-}
-
-@keyframes chip-in {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes chip-out {
-  to { opacity: 0; transform: scale(0.9); }
-}
-
 /* Ältere Versionen: Die Liste klappt mit sanfter Höhe auf (wo der Browser es kann), die Zeilen blenden gestaffelt ein */
 .older-versions details {
   interpolate-size: allow-keywords;
@@ -1810,17 +1484,9 @@ body.resizing .pdf-viewer {
   transition: width 0.22s var(--ease-out);
 }
 
-/* Senden: der Pfeil schiebt sich beim Darüberfahren vor (das Nachgeben beim Drücken gilt für alles Anklickbare, app.js) */
 .composer-bar button[type="submit"] svg {
-  transition: transform 0.15s var(--ease-out);
-}
-
-.composer-bar button[type="submit"]:hover svg {
-  transform: translateX(2px);
-}
-
-.composer-bar button[type="submit"].is-exhausted:hover svg {
-  transform: none;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 /* PDF: Seiten blenden beim Öffnen auf */
@@ -1836,7 +1502,6 @@ body.resizing .pdf-viewer {
 /* Beim Laden blenden alle Texte über Opacity ein. Die Klasse intro liegt nur auf dem body, solange die Seite startet (app.js),
    so läuft die Animation nicht bei jedem Neuzeichnen der Dokumentliste. */
 .intro .brand h1,
-.intro .field > span,
 .intro .chat-header #new-chat,
 .intro #document-list > li,
 .intro .pdf-title,
@@ -1850,21 +1515,48 @@ body.resizing .pdf-viewer {
   animation-delay: calc(var(--reveal, 0) * 40ms);
 }
 
-.intro .brand h1 { --reveal: 0; }
-.intro .field:nth-child(1) > span { --reveal: 1; }
-.intro .field:nth-child(2) > span { --reveal: 2; }
-.intro #document-list > li { --reveal: 3; }
+.intro .brand h1 {
+  --reveal: 0;
+}
+
+.intro #document-list > li {
+  --reveal: 3;
+}
+
 .intro .pdf-title,
 .intro .pdf-tool-group,
-.intro .viewer > .hint { --reveal: 2; }
-.intro .chat-header #new-chat { --reveal: 2; }
-.intro .chat-empty p { --reveal: 3; }
-.intro .chat-legend li:nth-child(1) { --reveal: 4; }
-.intro .chat-legend li:nth-child(2) { --reveal: 5; }
-.intro .chat-legend li:nth-child(3) { --reveal: 6; }
-.intro .chat-legend li:nth-child(4) { --reveal: 7; }
+.intro .viewer > .hint {
+  --reveal: 2;
+}
+
+.intro .chat-header #new-chat {
+  --reveal: 2;
+}
+
+.intro .chat-empty p {
+  --reveal: 3;
+}
+
+.intro .chat-legend li:nth-child(1) {
+  --reveal: 4;
+}
+
+.intro .chat-legend li:nth-child(2) {
+  --reveal: 5;
+}
+
+.intro .chat-legend li:nth-child(3) {
+  --reveal: 6;
+}
+
+.intro .chat-legend li:nth-child(4) {
+  --reveal: 7;
+}
+
 .intro .question-form textarea::placeholder,
-.intro .composer-bar { --reveal: 8; }
+.intro .composer-bar {
+  --reveal: 8;
+}
 
 @keyframes text-fade-in {
   from { opacity: 0; }
@@ -1881,4 +1573,1004 @@ body.resizing .pdf-viewer {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+
+
+/* --- Spalten: Flächen und Schatten --- */
+
+/* Die Seitenleisten liegen über der Mitte und werfen ihren Schatten nach innen; die Spaltengrenze selbst ist unsichtbar, beim
+   Darüberfahren zeigt sich die blaue Linie zum Verschieben */
+.documents,
+.chat {
+  position: relative;
+  z-index: 3;
+  background: var(--bg);
+}
+
+/* Als Verlauf statt box-shadow: ein Schatten mit Unschärfe läuft an den Enden der Spalte aus, der Verlauf ist von oben bis unten
+   gleich stark. Die Stufen bilden den Abfall von --shadow nach (24 px Unschärfe: an der Kante die halbe Farbe, dann glockenförmig
+   auslaufend), damit die Spalten genauso stark wirken wie Eingabe und PDF-Seiten. */
+.documents::after,
+.chat::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  background: linear-gradient(
+    var(--shadow-direction),
+    color-mix(in srgb, var(--shadow-color) 50%, transparent),
+    color-mix(in srgb, var(--shadow-color) 25%, transparent) 8px,
+    color-mix(in srgb, var(--shadow-color) 16%, transparent) 12px,
+    color-mix(in srgb, var(--shadow-color) 7%, transparent) 18px,
+    color-mix(in srgb, var(--shadow-color) 2%, transparent) 24px,
+    transparent 30px
+  );
+  pointer-events: none;
+}
+
+.documents::after {
+  --shadow-direction: to right;
+  left: 100%;
+}
+
+.chat::after {
+  --shadow-direction: to left;
+  right: 100%;
+}
+
+.pdf-toolbar,
+.viewer:has(.pdf-viewer[hidden])::before {
+  background: var(--bg);
+}
+
+.pdfViewer .page {
+  box-shadow: var(--shadow);
+}
+
+
+
+/* --- Symbole und Symbolknöpfe --- */
+
+.collapse-button,
+.expand-button,
+.chat-header #new-chat,
+.sidebar-footer .connection-status,
+.sidebar-footer .github-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--text-muted);
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.collapse-button:hover,
+.expand-button:hover,
+.chat-header #new-chat:hover,
+.sidebar-footer .connection-status:hover,
+.sidebar-footer .github-link:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.chat-header #new-chat:active,
+.sidebar-footer .connection-status:active,
+.sidebar-footer .github-link:active {
+  background: var(--pressed);
+}
+
+/* In den Leisten 18 px; der Strich bleibt bei 1,5 px, auch wenn das Symbol größer gezeichnet wird */
+.collapse-button svg,
+.expand-button svg,
+.chat-header #new-chat svg,
+.pdf-toolbar button svg {
+  width: var(--icon-bar);
+  height: var(--icon-bar);
+}
+
+.collapse-button svg *,
+.expand-button svg *,
+.chat-header #new-chat svg *,
+.pdf-toolbar button svg * {
+  vector-effect: non-scaling-stroke;
+}
+
+.sidebar-footer svg,
+.context-chip svg {
+  width: var(--icon-m);
+  height: var(--icon-m);
+}
+
+
+
+/* --- Seitenleiste: Kopf und Erklärung --- */
+
+.brand {
+  padding-left: 20px;
+}
+
+.sidebar-intro {
+  margin: 0;
+  padding: 14px 20px 22px;
+  color: var(--text-muted);
+  font-size: var(--font-s);
+  line-height: 1.5;
+}
+
+
+
+/* --- Seitenleiste: Studiengang und PO --- */
+
+/* Zwei Zeilen wie die oberen Einträge bei ChatGPT: Symbol, Auswahl als Text, Hover über die ganze Zeile. Die Beschriftung steht im
+   Tooltip und für Screenreader. */
+.selectors {
+  display: grid;
+  gap: 2px;
+  padding: 0 10px;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--row);
+  padding: 0 0 0 10px;
+  border-radius: var(--r-m);
+  transition: background-color 0.12s;
+}
+
+.field:hover {
+  background: var(--hover);
+}
+
+.field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.field::before {
+  content: "";
+  flex-shrink: 0;
+  width: var(--icon-m);
+  height: var(--icon-m);
+  background: var(--text-muted);
+  -webkit-mask: var(--field-icon) center / contain no-repeat;
+  mask: var(--field-icon) center / contain no-repeat;
+}
+
+.field-program {
+  --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z'/%3E%3Cpath d='M22 10v6'/%3E%3Cpath d='M6 12.5V16a6 3 0 0 0 12 0v-3.5'/%3E%3C/svg%3E");
+}
+
+.field-regulation {
+  --field-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/%3E%3Cpath d='m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z'/%3E%3Cpath d='M7 21h10'/%3E%3Cpath d='M12 3v18'/%3E%3Cpath d='M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2'/%3E%3C/svg%3E");
+}
+
+/* Die Auswahl liegt über der ganzen Zeile, damit auch ein Klick auf das Symbol das Menü öffnet; das Symbol bleibt nur Bild */
+.field select,
+.field select:hover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0 30px 0 calc(10px + var(--icon-m) + 10px);
+  border: 0;
+  border-radius: inherit;
+  background-color: transparent;
+  background-position: right 10px center;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.field::before {
+  pointer-events: none;
+}
+
+
+
+/* --- Seitenleiste: Dokumente --- */
+
+.group {
+  padding: 0 10px;
+}
+
+.group-title {
+  display: block;
+  margin: 0 -10px;
+  padding: 30px 20px 10px;
+  color: var(--text-muted);
+  font-size: var(--font-s);
+  font-weight: 500;
+}
+
+.group-title .counter {
+  margin-left: 6px;
+  color: var(--text-faint);
+}
+
+#document-list > .group:first-child .group-title {
+  padding-top: 28px;
+}
+
+/* Die Hand nur über dem Text und dem Plus oder Haken, auf der freien Fläche dazwischen der normale Zeiger */
+#document-list li[data-id],
+#document-list li[data-id] > span:first-child {
+  cursor: default;
+}
+
+.document-name,
+.document-details {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.document-name,
+.document-details,
+.version-name,
+.version-note {
+  cursor: pointer;
+}
+
+#document-list li[data-id] {
+  gap: 10px;
+  border-radius: var(--r-m);
+  transition: background-color 0.12s;
+}
+
+/* Jede Zeile gleich: Hover grau, geöffnet hellblau, beides mit derselben Rundung */
+#document-list li[data-id]:not(.version-entry) {
+  padding: 13px 6px 13px 10px;
+}
+
+#document-list li[data-id]:hover,
+#document-list li[data-id].is-linked {
+  background: var(--hover);
+}
+
+#document-list li[data-id].open,
+#document-list li[data-id].open:hover {
+  background: var(--selected);
+}
+
+/* Gegenstück zur Marke unten, über der die Maus gerade ist; geöffnet eine Stufe dunkler im Blau */
+#document-list li[data-id].open.is-linked {
+  background: var(--selected-pressed);
+}
+
+#document-list li[data-id]:has(> span:active):not(:has(input:active)) {
+  background: var(--pressed);
+}
+
+#document-list li[data-id].open:has(> span:active):not(:has(input:active)) {
+  background: var(--selected-pressed);
+}
+
+.document-name {
+  font-weight: 500;
+}
+
+.document-details {
+  margin-top: 2px;
+}
+
+/* Haken: kleiner Symbolknopf */
+#document-list input[type="checkbox"] {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-s);
+}
+
+#document-list li[data-id]:hover input[type="checkbox"]:hover {
+  background-color: var(--pressed);
+}
+
+/* In der blau ausgewählten Zeile bleibt auch der Haken beim Darüberfahren blau, nur eine Stufe dunkler */
+#document-list li[data-id].open input[type="checkbox"]:hover {
+  background-color: var(--selected-pressed);
+}
+
+
+/* Tastatur: der Ring liegt um die ganze Zeile, nicht nur um den Text darin */
+#document-list li[data-id] > span:first-child:focus-visible {
+  outline: none;
+}
+
+#document-list li[data-id]:has(> span:first-child:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+
+
+/* --- Seitenleiste: Plus und Haken --- */
+
+/* Knopf und Symbol liegen übereinander am rechten Rand der Zeile, gegen die Regel oben, nach der jeder Text der Zeile den freien
+   Platz füllt */
+#document-list li[data-id] > .select-toggle {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  min-width: 0;
+  overflow: visible;
+}
+
+/* Zwei Striche, je mit Startpunkt, Länge und Winkel im 16-px-Raster der übrigen Symbole. Wechselt der Zustand, wandern die
+   Striche weich in die neue Form: Plus zum Haken beim Hinzufügen, Haken zurück zum Plus beim Entfernen. */
+.toggle-icon {
+  --a-x: 3.5px;
+  --a-y: 8px;
+  --a-length: 9px;
+  --a-angle: 0deg;
+  --b-x: 8px;
+  --b-y: 12.5px;
+  --b-length: 9px;
+  --b-angle: -90deg;
+  position: absolute;
+  inset: 0;
+  color: var(--text-faint);
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.3s var(--ease-out), color 0.2s;
+}
+
+.toggle-icon i {
+  position: absolute;
+  top: calc(6px - 0.75px);
+  left: calc(6px - 0.75px);
+  height: 1.5px;
+  border-radius: 0.75px;
+  background: currentColor;
+  transform-origin: 0.75px 50%;
+  transition: transform 0.3s var(--ease-out), width 0.3s var(--ease-out);
+}
+
+.toggle-icon i:first-child {
+  width: calc(var(--a-length) + 1.5px);
+  transform: translate(var(--a-x), var(--a-y)) rotate(var(--a-angle));
+}
+
+.toggle-icon i:last-child {
+  width: calc(var(--b-length) + 1.5px);
+  transform: translate(var(--b-x), var(--b-y)) rotate(var(--b-angle));
+}
+
+/* Plus: erscheint mit der Zeile, über dem Knopf etwas dunkler */
+#document-list li[data-id]:hover .toggle-icon,
+#document-list input:focus-visible + .toggle-icon {
+  opacity: 1;
+  transform: none;
+}
+
+#document-list input:hover + .toggle-icon {
+  color: var(--text-muted);
+}
+
+/* Haken */
+/* Unten aus dem Kontext entfernt: das Plus bleibt kurz stehen, damit man sieht, wo das Dokument links liegt */
+#document-list input.just-removed + .toggle-icon {
+  opacity: 1;
+  transform: none;
+}
+
+#document-list input:checked + .toggle-icon {
+  --a-x: 3.5px;
+  --a-y: 8.5px;
+  --a-length: 4.24px;
+  --a-angle: 45deg;
+  --b-x: 6.5px;
+  --b-y: 11.5px;
+  --b-length: 9.22px;
+  --b-angle: -49.4deg;
+  color: var(--accent);
+  opacity: 1;
+  transform: none;
+}
+
+
+.empty-group {
+  padding: 4px 10px 12px;
+}
+
+.document-name,
+.document-details,
+.version-name,
+.version-note,
+.group-title,
+.older-versions summary,
+.brand h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+
+/* --- Seitenleiste: ältere Fassungen --- */
+
+.older-versions summary {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-s);
+}
+
+/* Zwei Hover-Flächen berühren sich nie, sonst verschmelzen hinterlegte Nachbarn zu einem Block */
+#document-list li.version-entry + li.version-entry {
+  margin-top: 2px;
+}
+
+.version-name {
+  font-weight: 500;
+}
+
+.version-note {
+  margin-left: 8px;
+  color: var(--text-muted);
+}
+
+
+
+/* --- Seitenleiste: Fußzeile --- */
+
+/* Links der Verbrauch (Ring, Prozent, gedämpfte Beschriftung), rechts Verbindung und GitHub; alles gleich hoch */
+.sidebar-footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+}
+
+.sidebar-footer .token-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--font-s);
+  white-space: nowrap;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.sidebar-footer .token-counter:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sidebar-footer .token-counter .token-percent {
+  order: 1;
+  position: relative;
+  top: -1px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sidebar-footer .token-counter::after {
+  content: "heute verbraucht";
+  order: 2;
+  position: relative;
+  top: -1px;
+}
+
+.sidebar-footer .token-ring-track {
+  stroke: var(--line-strong);
+}
+
+/* Reihenfolge unabhängig vom HTML: Verbrauch, Abstand, Verbindung, GitHub */
+.sidebar-footer .token-counter {
+  order: 0;
+}
+
+.sidebar-footer .connection-status {
+  order: 1;
+  margin-left: auto;
+}
+
+.sidebar-footer .github-link {
+  order: 2;
+}
+
+
+
+/* --- Eingabe: Fläche und Marken --- */
+
+/* Eine Fläche wie bei ChatGPT: oben die Dokumente im Kontext, darunter der Text, unten rechts der runde Senden-Knopf. Solange das
+   Feld leer ist, ist der Knopf grau. */
+.question-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "context context"
+    "text text"
+    ". send";
+  align-items: center;
+  margin: 0 16px 16px;
+  padding: 10px;
+  border-radius: var(--r-l);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.question-form textarea {
+  grid-area: text;
+  min-height: 0;
+  max-height: 200px;
+  padding: 6px 8px 4px;
+  field-sizing: content;
+  line-height: 1.5;
+  scrollbar-gutter: auto;
+}
+
+.question-form textarea::placeholder {
+  color: var(--text-faint);
+}
+
+.question-form .composer-bar {
+  grid-area: send;
+  padding: 0;
+}
+
+.context-chip {
+  height: 28px;
+  border-radius: var(--r-s);
+  background: var(--hover);
+  line-height: 28px;
+}
+
+.context-chip.pinned {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Wie links das Plus: Festhalten und Entfernen wachsen erst ein, wenn die Maus über der Marke ist. Die Zeilen bleiben dabei,
+   wie sie sind: Die Marke wird breiter, ein gleich großer negativer Rand hebt das für die Anordnung wieder auf, also bricht
+   nichts um. app.js schiebt den Rest der Zeile in den Platz, den die Leiste rechts dafür frei hält.
+   Festgehalten ist die ganze Marke blau, der gefüllte Pin erscheint mit dem x. Beide Zustände haben genau dieselbe Form,
+   damit Festhalten unter der Maus nur die Farbe ändert und nie die Zeilen. */
+.context-chip {
+  /* Um so viel wird die Marke beim Darüberfahren breiter: Pin und x samt Abständen, minus dem schmaleren Rand rechts */
+  --chip-growth: 40px;
+  position: relative;
+  gap: 0;
+  padding: 0 10px;
+  transform: translateX(var(--chip-offset, 0px));
+  transition: padding 0.3s var(--ease-out), margin 0.3s var(--ease-out), transform 0.3s var(--ease-out),
+    background-color 0.12s;
+}
+
+/* Tastatur: der Ring liegt um die ganze Marke */
+.context-chip .chip-name:focus-visible {
+  box-shadow: none;
+}
+
+.context-chip:has(.chip-name:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+/* Langer Name: links bündig gekürzt (Knöpfe zentrieren sonst und schneiden den Anfang ab) */
+.context-chip .chip-name {
+  display: block;
+  padding: 0;
+  text-align: left;
+}
+
+/* Beide Knöpfe gleich: 20-px-Fläche mit eigenem Hover wie der Haken links, Symbol gleich groß und gleich stark */
+.context-chip .chip-pin,
+.context-chip .chip-remove {
+  justify-content: center;
+  width: 0;
+  height: 20px;
+  margin-left: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--r-s);
+  color: var(--text-muted);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: width 0.3s var(--ease-out), margin 0.3s var(--ease-out), opacity 0.2s, transform 0.3s var(--ease-out),
+    color 0.12s, background-color 0.12s;
+}
+
+.context-chip .chip-pin svg,
+.context-chip .chip-remove svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.context-chip .chip-pin svg *,
+.context-chip .chip-remove svg * {
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Nur Tastatur-Fokus hält die Knöpfe offen; nach einem Klick klappen sie mit der Maus wieder zu */
+/* Auch eine Marke, die schon die ganze Zeile füllt, darf in den frei gehaltenen Platz wachsen, statt ihren Namen zu kürzen */
+/* Solange Marken an ihren neuen Platz gleiten (app.js: is-settling), öffnet sich keine; die unter der Maus erst danach */
+.context-documents:not(.is-settling) .context-chip:hover,
+.context-chip:has(:focus-visible) {
+  z-index: 1;
+  max-width: calc(100% + var(--chip-growth));
+  margin-right: calc(-1 * var(--chip-growth));
+  padding-right: 4px;
+}
+
+/* Ausblendende Marken liegen ohne eigenen Platz an ihrer alten Stelle (app.js) und nehmen keine Maus mehr an */
+.context-chip.is-leaving {
+  z-index: 0;
+  pointer-events: none;
+}
+
+.context-documents:not(.is-settling) .context-chip:hover .chip-pin,
+.context-documents:not(.is-settling) .context-chip:hover .chip-remove,
+.context-chip:has(:focus-visible) .chip-pin,
+.context-chip:has(:focus-visible) .chip-remove {
+  width: 20px;
+  opacity: 1;
+  transform: none;
+}
+
+.context-documents:not(.is-settling) .context-chip:hover .chip-pin,
+.context-chip:has(:focus-visible) .chip-pin {
+  margin-left: 4px;
+}
+
+.context-documents:not(.is-settling) .context-chip:hover .chip-remove,
+.context-chip:has(:focus-visible) .chip-remove {
+  margin-left: 2px;
+}
+
+.context-chip .chip-pin:hover,
+.context-chip .chip-remove:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--text);
+}
+
+.context-chip.pinned .chip-pin,
+.context-chip.pinned .chip-pin:hover {
+  color: var(--accent);
+}
+
+.context-chip.pinned .chip-remove:hover {
+  color: var(--accent);
+}
+
+/* Gegenstück zur Zeile links, über der die Maus gerade ist */
+.context-chip.is-linked {
+  background: var(--pressed);
+}
+
+.context-chip.pinned.is-linked {
+  background: var(--selected);
+}
+
+/* Ein- und Ausblenden in derselben Zeit und Kurve wie Plus und Haken links */
+.context-chip.is-entering {
+  animation: chip-in 0.3s var(--ease-out);
+}
+
+.context-chip.is-leaving {
+  animation: chip-out 0.2s var(--ease-out) forwards;
+}
+
+@keyframes chip-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes chip-out {
+  to { opacity: 0; transform: scale(0.85); }
+}
+
+.composer-bar button[type="submit"] {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.composer-bar button[type="submit"]:hover {
+  background: var(--accent-hover);
+}
+
+.question-form:has(textarea:placeholder-shown) button[type="submit"],
+.composer-bar button[type="submit"]:disabled,
+.composer-bar button[type="submit"].is-exhausted {
+  background: var(--line-strong);
+  color: var(--bg);
+  cursor: default;
+}
+
+
+
+/* --- PDF: Leiste --- */
+
+/* Das erste geöffnete Dokument blendet samt Leiste ein, statt aufzuspringen */
+.pdf-viewer:not([hidden]) {
+  animation: reveal-in 0.25s var(--ease-out) both;
+}
+
+.pdf-toolbar button {
+  min-width: 24px;
+  height: 26px;
+  padding: 0 3px;
+  border-radius: var(--r-s);
+}
+
+.pdf-tool-group:not(.pdf-search-group),
+.pdf-search-group:not(.open) {
+  height: var(--control);
+  padding: 0 3px;
+  border-radius: var(--r-s);
+}
+
+.pdf-toolbar .pdf-zoom-label {
+  width: 40px;
+}
+
+
+
+/* --- Menüs und Hinweise --- */
+
+.source-picker {
+  overflow: hidden auto;
+  border-radius: var(--r-m);
+  box-shadow: var(--shadow);
+}
+
+/* Unten zu wenig Platz: app.js setzt die Auswahl über die Zeile, sie klappt dann nach oben auf */
+.source-picker.opens-up {
+  transform-origin: bottom left;
+}
+
+/* PDF laden: Das Symbol erscheint erst, wenn es spürbar dauert; vorgeladene PDFs öffnen ohne Flackern */
+.pdf-viewer.is-loading .pdf-loading {
+  border-color: var(--hover);
+  border-top-color: var(--accent);
+  animation: pdf-loading-spin 0.8s linear infinite, loading-appear 0.2s 0.25s both;
+}
+
+@keyframes loading-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.tooltip {
+  border-radius: var(--r-s);
+}
+
+
+
+/* --- Ladeplatzhalter --- */
+
+/* Beim Laden schimmert alles außer Logo und den Symbolen oben. Texte werden Zeile für Zeile zu Balken in ihrer echten Länge, damit
+   der Platzhalter schon die Form der Seite hat. Der Schimmer läuft in einem Zug über den ganzen Bildschirm. app.js nimmt loading
+   nach mindestens einer Sekunde weg; erst blenden die Platzhalter aus, dann der Inhalt ein. */
+.sk {
+  display: block;
+  flex-shrink: 0;
+  border-radius: var(--r-s);
+  background: var(--sk-shimmer);
+  animation: sk-shimmer 1.4s linear infinite;
+}
+
+@keyframes sk-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+.sk-list,
+.sk-chatload,
+.sk-question {
+  display: none;
+}
+
+.sk-group {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 30px 20px 0;
+}
+
+.sk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-chatload {
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 20px 16px 24px;
+}
+
+.sk-chatload .sk:first-child {
+  border-radius: var(--r-l);
+}
+
+.sk-question {
+  grid-area: text;
+  align-self: center;
+  width: 96px;
+  height: 12px;
+  margin-left: 6px;
+}
+
+
+/* Ersetzen statt überdecken: Liste und Chat bekommen eigene Platzhalter. list-loading gilt nach einem Wechsel von Studiengang
+   oder PO, nur für die Liste */
+.loading .sk-list,
+.loading .sk-question,
+.list-loading .sk-list {
+  display: block;
+}
+
+.loading #document-list,
+.loading #question,
+.list-loading #document-list {
+  display: none;
+}
+
+.has-chat.loading .sk-chatload {
+  display: flex;
+}
+
+.has-chat.loading .messages,
+.has-chat.loading .chat-empty {
+  display: none;
+}
+
+
+/* Solange geladen wird, reagiert nichts auf die Maus: kein Hover, kein Tooltip, kein Klick auf Platzhalter */
+body.loading,
+body.loading-done {
+  pointer-events: none;
+}
+
+/* Texte: je Zeile ein Balken, oben und unten etwas schmaler als die Schrift */
+.loading .sk-text {
+  color: transparent;
+  border-radius: 8px;
+  background: var(--sk-shimmer);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-mask: linear-gradient(transparent 3px, #000 3px, #000 calc(100% - 3px), transparent calc(100% - 3px));
+  mask: linear-gradient(transparent 3px, #000 3px, #000 calc(100% - 3px), transparent calc(100% - 3px));
+  animation: sk-shimmer 1.4s linear infinite;
+}
+
+.loading .sk-text * {
+  color: transparent;
+}
+
+/* Die Farbmarken verlängern sich sonst seitlich per Schatten in ihrer Farbe */
+.loading .legend-mark {
+  box-shadow: none;
+}
+
+
+/* Flächen: Form bleibt, Inhalt verschwindet */
+.loading .field select,
+.loading .sidebar-footer .token-counter,
+.loading .context-chip,
+.loading .question-form button[type="submit"] {
+  background: var(--sk-shimmer);
+  color: transparent;
+  animation: sk-shimmer 1.4s linear infinite;
+  pointer-events: none;
+}
+
+.loading .field select {
+  position: static;
+  flex: 1;
+  height: 22px;
+  margin-right: 10px;
+  padding: 0;
+  border-radius: var(--r-s);
+}
+
+.loading .sidebar-footer .token-counter {
+  width: 160px;
+  height: 22px;
+  margin-left: 10px;
+}
+
+/* Symbole schimmern in ihrer eigenen Größe, nicht in voller Knopfgröße */
+.loading .field::before,
+.loading .sidebar-footer .github-link svg,
+.loading .sidebar-footer .connection-status svg {
+  border-radius: 4px;
+  background: var(--sk-shimmer);
+  color: transparent;
+  -webkit-mask: none;
+  mask: none;
+  animation: sk-shimmer 1.4s linear infinite;
+}
+
+.loading .sidebar-footer .github-link,
+.loading .sidebar-footer .connection-status {
+  pointer-events: none;
+}
+
+.loading .sidebar-footer .token-counter > *,
+.loading .sidebar-footer .token-counter::after,
+.loading .context-chip > *,
+.loading .question-form button[type="submit"] > * {
+  visibility: hidden;
+}
+
+
+/* Übergang */
+.loading-done .sk-list,
+.loading-done .sk-chatload,
+.loading-done .sk-question,
+.loading-done .sk-text,
+.loading-done .field select,
+.loading-done .field::before,
+.loading-done .sidebar-footer > *,
+.loading-done .context-chip,
+.loading-done .question-form button[type="submit"] {
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+
+.reveal #document-list,
+.reveal .sidebar-intro,
+.reveal .field select,
+.reveal .field::before,
+.reveal .sidebar-footer > *,
+.reveal .viewer > .hint,
+.reveal .messages,
+.reveal .chat-empty,
+.reveal .context-documents,
+.reveal #question,
+.reveal .composer-bar {
+  animation: reveal-in 0.35s var(--ease-out) both;
+}
+
+@keyframes reveal-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+
+
+/* --- Ausblenden unter den Leisten --- */
+
+.documents .pane-body {
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 28px), transparent),
+    linear-gradient(#000, #000) right / var(--scrollbar-lane) 100% no-repeat;
+  mask: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 28px), transparent),
+    linear-gradient(#000, #000) right / var(--scrollbar-lane) 100% no-repeat;
+}
+
+.pdf-stage::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: var(--scrollbar-lane);
+  left: 0;
+  z-index: 2;
+  height: 16px;
+  background: linear-gradient(var(--bg), transparent);
+  pointer-events: none;
 }

@@ -28,21 +28,24 @@ const DOCUMENT_GROUPS = [
   { type: "fachspezifische_po", label: "Fachspezifische PO", abbreviation: "PO" },
   { type: "modulhandbuch", label: "Modulhandbuch", abbreviation: "MHB" },
 ];
-const INTRO_DURATION_MS = 800;
 const PICKER_WIDTH = 310;
 // Titel der Prüfungsordnungen: "... - 3. Änderungsordnung (Gesamtfassung), 2024-116" oder "... - Ordnung, 2022-020"
 const AMENDMENT_IN_TITLE = /(\d+)\. Änderungsordnung/;
 const FIRST_VERSION_IN_TITLE = /- Ordnung,/;
 // kleine Linien-Symbole für die Marken im Kontext
-const PIN_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
-const CLOSE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+const PIN_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+const CLOSE_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
 const TIMER_INTERVAL_MS = 1000;
 // Die Zeit erscheint erst bei längerem Warten, davor zeigen nur die Punkte und der Status, dass etwas läuft
 const TIMER_DELAY_SECONDS = 5;
 // Bewegung: kurze, auslaufende Animationen; wer in den Systemeinstellungen "Bewegung reduzieren" gewählt hat, sieht keine
 const MOTION_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const MOTION_MS = 180;
-const CHIP_LEAVE_MS = 140;
+const CHIP_LEAVE_MS = 200;
+// So lange gleiten die übrigen Marken an ihren neuen Platz, wenn eine dazukommt oder geht
+const CHIP_MOVE_MS = 300;
+// So lange bleibt links das Plus sichtbar, nachdem ein Dokument unten aus dem Kontext entfernt wurde
+const REMOVED_FLASH_MS = 700;
 const PICKER_CLOSE_MS = 100;
 const COLUMN_SLIDE_MS = 220;
 const PERCENT_COUNT_MS = 400;
@@ -76,7 +79,6 @@ let dayTokens = { eingabe: 0, ausgabe: 0 };
 let tokenBudget = DEFAULT_TOKEN_BUDGET;
 let isAnswering = false;
 let isRestoringChat = false;
-let renderedChipIds = new Set();
 let shownPercent = 0;
 let percentFrame = 0;
 let pickerTimer = 0;
@@ -226,26 +228,50 @@ async function requestApi(path, body) {
 
 // --- Start ---
 
+// Die Platzhalter bleiben immer mindestens so lange stehen, auch wenn alles schneller da ist
+const SKELETON_MIN_MS = 1000;
+const SKELETON_FADE_MS = 180;
+const REVEAL_MS = 450;
+
 async function start() {
-  measureScrollbarWidth();
-  loadPinnedDocuments();
-  await loadChat();
-  loadTokenUsage();
-  checkConnection();
-  await loadCatalog();
-  finishIntro();
+  const minimumLoading = new Promise((resolve) => setTimeout(resolve, SKELETON_MIN_MS));
+  document.body.classList.remove("intro");
+  document.body.classList.toggle("has-chat", Boolean(chatId));
+
+  try {
+    loadPinnedDocuments();
+    loadTokenUsage();
+    checkConnection();
+    // Beide Anfragen laufen gleichzeitig; verarbeitet wird der Chat zuerst, weil er die Auswahl der Dokumente bestimmt
+    const catalogRequest = requestApi("/katalog");
+    catalogRequest.catch(() => {});
+    await loadChat();
+    await loadCatalog(catalogRequest);
+  } finally {
+    await minimumLoading;
+    await revealContent();
+  }
 }
 
-// Nach dem ersten Aufbau läuft keine Einblend-Animation mehr
-function finishIntro() {
-  setTimeout(() => document.body.classList.remove("intro"), INTRO_DURATION_MS);
+// Erst blenden die Platzhalter aus, dann der echte Inhalt ein: kein Springen zwischen beiden
+async function revealContent() {
+  const body = document.body;
+  body.classList.add("loading-done");
+  await new Promise((resolve) => setTimeout(resolve, SKELETON_FADE_MS));
+
+  body.classList.remove("loading", "loading-done", "has-chat");
+  body.classList.add("reveal");
+  setTimeout(() => body.classList.remove("reveal"), REVEAL_MS);
+  prefetchPdfWorker();
 }
 
-// Die Linien der Dokumentliste enden so weit vor dem Rand wie die der Eingabe, die Scrollbar zählt zum Abstand
-function measureScrollbarWidth() {
-  const paneBody = document.querySelector(".documents .pane-body");
-  const scrollbarWidth = paneBody.offsetWidth - paneBody.clientWidth;
-  document.documentElement.style.setProperty("--scrollbar-width", `${scrollbarWidth}px`);
+// Den Worker von PDF.js (gut 1 MB) holt der Browser erst, wenn die Seite steht, und dann in Ruhe: Er bremst den Start nicht,
+// ist aber da, bevor jemand das erste PDF öffnet
+function prefetchPdfWorker() {
+  const link = document.createElement("link");
+  link.rel = "prefetch";
+  link.href = PDFJS_WORKER_URL;
+  document.head.appendChild(link);
 }
 
 async function loadChat() {
@@ -291,9 +317,9 @@ function selectNewestDocuments(documents) {
 // --- Studiengang und Prüfungsordnung ---
 
 // Einmal beim Start: Studiengänge, Prüfungsordnungen und alle Dokumente
-async function loadCatalog() {
+async function loadCatalog(catalogRequest) {
   try {
-    const catalog = await requestApi("/katalog");
+    const catalog = await catalogRequest;
     programs = catalog.studiengaenge;
     catalogDocuments = catalog.dokumente;
   } catch (error) {
@@ -306,27 +332,6 @@ async function loadCatalog() {
   fillProgramSelect();
   selectProgram(loadNumber("studiengang_id"), loadNumber("pruefungsordnung_id"));
   loadDocuments();
-}
-
-// Die Dokumente der gewählten Prüfungsordnung stehen schon im Katalog.
-function loadDocuments() {
-  if (!selectedRegulation) {
-    showDocuments([]);
-    return;
-  }
-
-  const documentIds = new Set(selectedRegulation.dokument_ids);
-  const documents = catalogDocuments.filter((doc) => documentIds.has(doc.id));
-  selectNewestDocuments(documents);
-  showDocuments(documents);
-}
-
-// Die neueste Version jeder Dokumentart geht immer an den Assistenten, weitere Häkchen bleiben erhalten.
-function selectNewestDocuments(documents) {
-  for (const group of DOCUMENT_GROUPS) {
-    const newest = documents.find((doc) => doc.typ === group.type);
-    if (newest) selectedDocumentIds.add(newest.id);
-  }
 }
 
 function fillProgramSelect() {
@@ -355,14 +360,27 @@ function selectProgram(programId, regulationId) {
   storeValue("pruefungsordnung_id", selectedRegulation?.id ?? null);
 }
 
+// Nach einem Wechsel zeigt die Liste kurz Platzhalter, wie beim ersten Laden
+const LIST_SKELETON_MS = 600;
+let listLoadId = 0;
+
 // Beim Wechsel beginnt die Dokumentauswahl neu, nur festgehaltene Dokumente bleiben im Kontext.
-function changeSelection(programId, regulationId) {
+// Bei schnellen Wechseln hintereinander zeigt nur der letzte seine Liste.
+async function changeSelection(programId, regulationId) {
   hasRestoredChatDocuments = false;
   selectProgram(programId, regulationId);
   for (const id of [...selectedDocumentIds]) {
     if (!pinnedDocumentIds.has(id)) selectedDocumentIds.delete(id);
   }
+
+  const loadId = ++listLoadId;
+  document.body.classList.add("list-loading");
+  await new Promise((resolve) => setTimeout(resolve, LIST_SKELETON_MS));
+  if (loadId !== listLoadId) return;
+
+  document.body.classList.remove("list-loading");
   loadDocuments();
+  animateElement(documentList, [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], REVEAL_MS);
 }
 
 programSelect.addEventListener("change", () => changeSelection(Number(programSelect.value), null));
@@ -430,6 +448,9 @@ function contextLabel(doc) {
   const name = `${findGroup(doc).abbreviation} ${shortVersion(doc)}`;
   const origin = documentOrigins[doc.id];
   if (!origin || doc.typ === "uebergreifende_po") return name;
+
+  // Gehört das Dokument zur gewählten PO, ist der Studiengang-Präfix überflüssig
+  if (selectedRegulation?.dokument_ids.includes(doc.id)) return name;
 
   return `${programName(origin.program)} ${origin.regulation.jahr} · ${name}`;
 }
@@ -549,7 +570,8 @@ function createDocumentEntry(doc) {
 
   const name = createTextSpan("document-name", versionLabel(doc));
   const details = createTextSpan("document-details", describeDocument(doc, true));
-  entry.append(createDocumentLink(doc, name, details), createSelectCheckbox(doc));
+  entry.append(createDocumentLink(doc, name, details), createSelectToggle(doc));
+  linkHighlight(entry, doc.id);
   return entry;
 }
 
@@ -561,28 +583,57 @@ function createVersionEntry(doc) {
 
   const name = createTextSpan("version-name", historyLabel(doc));
   const note = createTextSpan("version-note", describeContent(doc));
-  entry.append(createDocumentLink(doc, name, note), createSelectCheckbox(doc));
+  entry.append(createDocumentLink(doc, name, note), createSelectToggle(doc));
+  linkHighlight(entry, doc.id);
   return entry;
 }
 
-// Ein Klick auf den Namen öffnet das PDF
+// Ein Klick auf den Namen öffnet das PDF, mit der Tastatur Enter oder Leertaste
 function createDocumentLink(doc, ...parts) {
   const link = document.createElement("span");
+  link.tabIndex = 0;
+  link.setAttribute("role", "button");
   link.append(...parts);
   link.addEventListener("click", () => showPdf(documentPdfUrl(doc.id), doc.id));
+  link.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+
+    event.preventDefault();
+    link.click();
+  });
   return link;
 }
 
-function createSelectCheckbox(doc) {
+// Nicht gewählt zeigt beim Darüberfahren ein Plus, gewählt einen Haken. Das Symbol besteht aus zwei Strichen, die das CSS
+// zwischen beiden Formen verschiebt.
+const SELECT_TOOLTIP = "Dem Assistenten geben (in den Kontext)";
+const DESELECT_TOOLTIP = "Aus dem Kontext entfernen";
+
+function createSelectToggle(doc) {
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
-  checkbox.dataset.tooltip = "Dem Assistenten geben (in den Kontext)";
   checkbox.checked = selectedDocumentIds.has(doc.id);
-  checkbox.addEventListener("change", () => {
-    animateElement(checkbox, [{ transform: "scale(0.7)" }, { transform: "none" }], 200);
-    setDocumentSelected(doc.id, checkbox.checked);
-  });
-  return checkbox;
+  describeSelectToggle(checkbox);
+  checkbox.addEventListener("change", () => setDocumentSelected(doc.id, checkbox.checked));
+
+  const toggle = document.createElement("span");
+  toggle.className = "select-toggle";
+  toggle.append(checkbox, createToggleIcon());
+  return toggle;
+}
+
+function createToggleIcon() {
+  const icon = document.createElement("span");
+  icon.className = "toggle-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.append(document.createElement("i"), document.createElement("i"));
+  return icon;
+}
+
+function describeSelectToggle(checkbox) {
+  const description = checkbox.checked ? DESELECT_TOOLTIP : SELECT_TOOLTIP;
+  checkbox.dataset.tooltip = description;
+  checkbox.setAttribute("aria-label", description);
 }
 
 function createTextSpan(className, text) {
@@ -618,66 +669,185 @@ function setDocumentSelected(documentId, isSelected) {
   }
 
   const checkbox = documentList.querySelector(`[data-id="${documentId}"] input`);
-  if (checkbox) checkbox.checked = isSelected;
-  if (isSelected) renderContext();
-  else removeChipAnimated(documentId);
-}
-
-// Eine entfernte Marke schrumpft erst weg, dann wird die Leiste neu gezeichnet
-function removeChipAnimated(documentId) {
-  const chip = contextList.querySelector(`[data-id="${documentId}"]`);
-  if (!chip || prefersReducedMotion.matches) {
-    renderContext();
-    return;
+  if (checkbox) {
+    checkbox.checked = isSelected;
+    describeSelectToggle(checkbox);
   }
-
-  chip.classList.add("is-leaving");
-  setTimeout(renderContext, CHIP_LEAVE_MS);
+  renderContext();
+  if (!isSelected && checkbox) flashRemoved(checkbox);
 }
 
+// Wurde unten entfernt, zeigt links der Haken kurz sichtbar den Weg zurück zum Plus, auch ohne Maus über der Zeile
+function flashRemoved(checkbox) {
+  checkbox.classList.add("just-removed");
+  setTimeout(() => checkbox.classList.remove("just-removed"), REMOVED_FLASH_MS);
+}
+
+// Fährt die Maus über ein Dokument, ist es links in der Liste und unten im Kontext hervorgehoben
+function linkHighlight(element, documentId) {
+  element.addEventListener("mouseenter", () => setLinkedHighlight(documentId, true));
+  element.addEventListener("mouseleave", () => setLinkedHighlight(documentId, false));
+}
+
+function setLinkedHighlight(documentId, isHighlighted) {
+  const selector = `[data-id="${documentId}"]`;
+  documentList.querySelector(`li${selector}`)?.classList.toggle("is-linked", isHighlighted);
+  contextList.querySelector(selector)?.classList.toggle("is-linked", isHighlighted);
+}
+
+// Die Marke wird nur umgestellt statt neu gezeichnet, sonst klappt sie unter der Maus kurz zu und wieder auf
 function togglePinned(documentId) {
   if (pinnedDocumentIds.has(documentId)) pinnedDocumentIds.delete(documentId);
   else pinnedDocumentIds.add(documentId);
   storePinnedDocuments();
-  renderContext();
 
-  const pinIcon = contextList.querySelector(`[data-id="${documentId}"] .chip-pin svg`);
-  if (pinIcon && pinnedDocumentIds.has(documentId)) {
-    fadeIn(pinIcon);
+  const chip = contextList.querySelector(`[data-id="${documentId}"]`);
+  if (!chip) {
+    renderContext();
+    return;
   }
+
+  updateContextChip(chip, documentId);
+}
+
+function describePin(isPinned) {
+  if (isPinned) return "Nicht mehr festhalten";
+  return "Festhalten: bleibt auch bei anderer Prüfungsordnung im Kontext";
 }
 
 // Kleine Leiste unter der Eingabe: alle Dokumente, die der Assistent bei der nächsten Frage bekommt. Ihre PDFs lädt der
 // Browser gleich im Hintergrund, damit sie beim Öffnen sofort da sind.
+// Bestehende Marken bleiben dieselben Elemente und werden nur aktualisiert, sonst klappte die Marke unter der Maus kurz zu.
+// Neue wachsen ein, entfernte blenden an ihrer Stelle aus, alle übrigen gleiten an ihren neuen Platz, auch in eine andere Zeile.
 function renderContext() {
-  const chips = [...selectedDocumentIds].map(createContextChip);
-  chips.forEach((chip) => {
-    if (!renderedChipIds.has(Number(chip.dataset.id))) chip.classList.add("is-entering");
-  });
-  contextList.replaceChildren(...chips);
-  renderedChipIds = new Set(selectedDocumentIds);
+  const startPositions = measureChips();
+  const existingChips = findChipsById();
+
+  for (const [documentId, chip] of existingChips) {
+    if (!selectedDocumentIds.has(documentId)) leaveChip(chip);
+  }
+
+  for (const documentId of selectedDocumentIds) {
+    const chip = existingChips.get(documentId);
+    if (chip) updateContextChip(chip, documentId);
+    else contextList.appendChild(createEnteringChip(documentId));
+  }
+
+  resetChipOffsets();
+  const isMoving = glideChipsFrom(startPositions);
   keepPdfsPreloaded([...selectedDocumentIds].map(documentPdfUrl));
+
+  if (isMoving) settleChips();
+  else refreshChipRoom();
+  showMoreChipsHint();
+}
+
+// Passen nicht alle Marken in die drei Zeilen, blendet der untere Rand aus; ganz nach unten gescrollt nicht mehr
+function showMoreChipsHint() {
+  const hiddenBelow = contextList.scrollHeight - contextList.clientHeight - contextList.scrollTop;
+  contextList.classList.toggle("has-more", hiddenBelow > 1);
+}
+
+contextList.addEventListener("scroll", showMoreChipsHint, { passive: true });
+
+// Während die Marken gleiten, öffnet sich keine (styles.css). Die Marke, die dabei unter der Maus ankommt, öffnet sich danach.
+let settleTimer = 0;
+
+function settleChips() {
+  contextList.classList.add("is-settling");
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => {
+    contextList.classList.remove("is-settling");
+    refreshChipRoom();
+    showMoreChipsHint();
+  }, CHIP_MOVE_MS);
 }
 
 function documentPdfUrl(documentId) {
   return `${API_URL}/dokumente/${documentId}/pdf`;
 }
 
-function createContextChip(documentId) {
-  const doc = documentsById.get(documentId);
-  const label = doc ? contextLabel(doc) : `Dokument ${documentId}`;
-  const isPinned = pinnedDocumentIds.has(documentId);
+// Alle Marken außer denen, die gerade ausblenden
+function activeChips() {
+  return [...contextList.querySelectorAll(".context-chip:not(.is-leaving)")];
+}
 
+function findChipsById() {
+  const chips = new Map();
+  for (const chip of activeChips()) {
+    chips.set(Number(chip.dataset.id), chip);
+  }
+  return chips;
+}
+
+function measureChips() {
+  const positions = new Map();
+  for (const chip of activeChips()) {
+    positions.set(chip, chip.getBoundingClientRect());
+  }
+  return positions;
+}
+
+// Von der alten Stelle an die neue; läuft noch eine Bewegung, geht es ohne Sprung von der aktuellen Lage aus weiter.
+// Gibt zurück, ob sich überhaupt eine Marke bewegt.
+function glideChipsFrom(startPositions) {
+  if (prefersReducedMotion.matches) return false;
+
+  let isMoving = false;
+  for (const [chip, start] of startPositions) {
+    if (!chip.isConnected || chip.classList.contains("is-leaving")) continue;
+
+    chip.glide?.cancel();
+    const end = chip.getBoundingClientRect();
+    const dx = start.left - end.left;
+    const dy = start.top - end.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+
+    const keyframes = [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }];
+    chip.glide = chip.animate(keyframes, { duration: CHIP_MOVE_MS, easing: MOTION_EASING });
+    isMoving = true;
+  }
+  return isMoving;
+}
+
+// Die Marke nimmt sofort keinen Platz mehr ein, damit die übrigen nachrücken, blendet aber an ihrer Stelle aus
+function leaveChip(chip) {
+  setLinkedHighlight(Number(chip.dataset.id), false);
+  if (prefersReducedMotion.matches) {
+    chip.remove();
+    return;
+  }
+
+  const left = chip.offsetLeft;
+  const top = chip.offsetTop;
+  chip.classList.add("is-leaving");
+  chip.style.position = "absolute";
+  chip.style.left = `${left}px`;
+  chip.style.top = `${top}px`;
+  setTimeout(() => {
+    chip.remove();
+    showMoreChipsHint();
+  }, CHIP_LEAVE_MS);
+}
+
+function createEnteringChip(documentId) {
+  const chip = createContextChip(documentId);
+  if (prefersReducedMotion.matches) return chip;
+
+  chip.classList.add("is-entering");
+  chip.addEventListener("animationend", () => chip.classList.remove("is-entering"), { once: true });
+  return chip;
+}
+
+function createContextChip(documentId) {
   const chip = document.createElement("span");
   chip.className = "context-chip";
   chip.dataset.id = documentId;
-  chip.classList.toggle("pinned", isPinned);
 
-  const name = createChipButton("chip-name", `${label} (Klick öffnet das PDF)`);
-  name.textContent = label;
+  const name = createChipButton("chip-name");
   name.addEventListener("click", () => showPdf(documentPdfUrl(documentId), documentId));
 
-  const pin = createChipButton("chip-pin", isPinned ? "Nicht mehr festhalten" : "Festhalten: bleibt auch bei anderer Prüfungsordnung im Kontext");
+  const pin = createChipButton("chip-pin");
   pin.innerHTML = PIN_ICON;
   pin.addEventListener("click", () => togglePinned(documentId));
 
@@ -686,11 +856,79 @@ function createContextChip(documentId) {
   remove.addEventListener("click", () => setDocumentSelected(documentId, false));
 
   chip.append(name, pin, remove);
+  updateContextChip(chip, documentId);
+  linkHighlight(chip, documentId);
+  listenForChipRoom(chip);
   return chip;
 }
 
+// Name und Festhalten können sich ändern (andere PO, Pin), der Rest der Marke bleibt
+function updateContextChip(chip, documentId) {
+  const doc = documentsById.get(documentId);
+  const label = doc ? contextLabel(doc) : `Dokument ${documentId}`;
+  const isPinned = pinnedDocumentIds.has(documentId);
+
+  const name = chip.querySelector(".chip-name");
+  name.textContent = label;
+  name.dataset.tooltip = `${label} (Klick öffnet das PDF)`;
+
+  chip.classList.toggle("pinned", isPinned);
+  chip.querySelector(".chip-pin").dataset.tooltip = describePin(isPinned);
+}
+
+// Beim Verlassen zählt, welche Marke jetzt unter der Maus ist: Gleitet nach dem Entfernen eine andere darunter, kommen
+// "verlassen" und "betreten" nicht immer in derselben Reihenfolge an
+function listenForChipRoom(chip) {
+  chip.addEventListener("mouseenter", () => makeRoomForChip(chip));
+  chip.addEventListener("mouseleave", refreshChipRoom);
+
+  // Mit der Tastatur geöffnet braucht die Marke denselben Platz
+  chip.addEventListener("focusin", () => {
+    if (chip.matches(":has(:focus-visible)")) makeRoomForChip(chip);
+  });
+  chip.addEventListener("focusout", refreshChipRoom);
+}
+
+// Wächst eine Marke unter der Maus (styles.css), rücken die Marken rechts daneben in derselben Zeile um genau so viel zur Seite,
+// in den Platz, den die Leiste dafür frei hält. Die Zeilen selbst ändern sich nicht. Sollte der Platz einmal nicht reichen,
+// wächst die Marke stattdessen nach links. Gerechnet wird mit offsetLeft und offsetWidth, die Verschiebungen nicht mitzählen.
+function makeRoomForChip(chip) {
+  resetChipOffsets();
+  if (contextList.classList.contains("is-settling")) return;
+
+  const growth = parseFloat(getComputedStyle(chip).getPropertyValue("--chip-growth"));
+  const overflow = chip.offsetLeft + chip.offsetWidth + growth - contextList.clientWidth;
+  if (overflow > 0) {
+    const shift = Math.min(overflow, chip.offsetLeft);
+    chip.style.setProperty("--chip-offset", `${-shift}px`);
+  }
+
+  for (const neighbour of chipsAfterInRow(chip)) {
+    neighbour.style.setProperty("--chip-offset", `${growth}px`);
+  }
+}
+
+function chipsAfterInRow(chip) {
+  const chips = activeChips();
+  const following = chips.slice(chips.indexOf(chip) + 1);
+  return following.filter((other) => Math.abs(other.offsetTop - chip.offsetTop) < 2);
+}
+
+function resetChipOffsets() {
+  for (const chip of contextList.children) {
+    chip.style.removeProperty("--chip-offset");
+  }
+}
+
+// Die Marke unter der Maus (oder mit Tastatur-Fokus) bekommt ihren Platz, alle anderen stehen normal
+function refreshChipRoom() {
+  const openChip = contextList.querySelector(".context-chip:not(.is-leaving):is(:hover, :has(:focus-visible))");
+  if (openChip) makeRoomForChip(openChip);
+  else resetChipOffsets();
+}
+
 // Ein Knopf der Marke mit Hoverfenster; Text oder Symbol setzt der Aufrufer
-function createChipButton(className, tooltip) {
+function createChipButton(className, tooltip = "") {
   const button = document.createElement("button");
   button.type = "button";
   button.className = className;
@@ -768,7 +1006,7 @@ function showMessage(role, content) {
     showAnswer(message, content);
   }
   messageList.appendChild(message);
-  messageList.scrollTop = messageList.scrollHeight;
+  scrollMessagesToEnd();
   if (!isRestoringChat) animateElement(message, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }]);
   return message;
 }
@@ -872,8 +1110,16 @@ document.addEventListener("click", (event) => {
   }
 
   fillSourcePicker(citation);
-  placeSourcePicker(citation, event);
   showSourcePicker();
+  placeSourcePicker(citation, event);
+});
+
+// Escape schließt, was gerade offen über der Seite liegt
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+
+  hideSourcePicker();
+  hideTooltip();
 });
 
 // Die Auswahl klappt von der Stelle des Klicks auf und kurz vor dem Schließen wieder zu (Animationen im CSS)
@@ -930,14 +1176,23 @@ function createSourceButton(sourceId, quote, kind) {
 
 
 
-// unter der angeklickten Zeile einer mehrzeiligen Marke
+// Unter der angeklickten Zeile einer mehrzeiligen Marke; reicht der Platz bis zur Eingabe nicht, darüber, damit die Auswahl
+// nie über der Eingabe liegt
+const PICKER_MARGIN = 8;
+
 function placeSourcePicker(citation, event) {
   const lineRects = [...citation.getClientRects()];
   const clickedLine = lineRects.find((rect) => rect.top <= event.clientY && event.clientY <= rect.bottom)
     ?? citation.getBoundingClientRect();
-  const left = Math.min(event.clientX - 20, innerWidth - PICKER_WIDTH);
-  sourcePicker.style.left = `${Math.max(0, left)}px`;
-  sourcePicker.style.top = `${clickedLine.bottom + 2}px`;
+  const left = Math.min(event.clientX - 20, innerWidth - PICKER_WIDTH - PICKER_MARGIN);
+  const height = sourcePicker.offsetHeight;
+  const lowestBottom = Math.min(innerHeight, questionForm.getBoundingClientRect().top) - PICKER_MARGIN;
+  const fitsBelow = clickedLine.bottom + 2 + height <= lowestBottom;
+  const top = fitsBelow ? clickedLine.bottom + 2 : clickedLine.top - 2 - height;
+
+  sourcePicker.style.left = `${Math.max(PICKER_MARGIN, left)}px`;
+  sourcePicker.style.top = `${Math.max(PICKER_MARGIN, top)}px`;
+  sourcePicker.classList.toggle("opens-up", !fitsBelow);
 }
 
 
@@ -1256,13 +1511,39 @@ function startResize(divider, startEvent) {
 
 // --- Eingabe ---
 
-document.getElementById("new-chat").addEventListener("click", () => {
+// Zählt die Chats dieser Sitzung: Eine Antwort, die erst nach "Neuer Chat" ankommt, gehört noch zum alten
+let chatSession = 0;
+const CHAT_CLEAR_MS = 160;
+
+document.getElementById("new-chat").addEventListener("click", startNewChat);
+
+function startNewChat() {
+  chatSession += 1;
   chatId = null;
   hasRestoredChatDocuments = false;
   storeValue("chat_id", null);
-  messageList.innerHTML = "";
+  hideSourcePicker();
+  clearMessages();
   questionField.focus();
-});
+}
+
+// Nur die Nachrichten, die jetzt da sind, blenden aus; eine gleich danach gestellte Frage bleibt stehen
+function clearMessages() {
+  const oldMessages = [...messageList.children];
+  if (oldMessages.length === 0) return;
+
+  if (prefersReducedMotion.matches) {
+    oldMessages.forEach((message) => message.remove());
+    return;
+  }
+
+  const fadeOut = { duration: CHAT_CLEAR_MS, easing: "ease-in", fill: "forwards" };
+  const fades = oldMessages.map((message) => message.animate([{ opacity: 1 }, { opacity: 0 }], fadeOut));
+  fades[0].onfinish = () => {
+    oldMessages.forEach((message) => message.remove());
+    if (messageList.children.length === 0) fadeIn(document.querySelector(".chat-empty"));
+  };
+}
 
 // Enter schickt ab, Shift+Enter macht einen Zeilenumbruch.
 questionField.addEventListener("keydown", (event) => {
@@ -1281,6 +1562,7 @@ questionForm.addEventListener("submit", async (event) => {
   }
   if (!question) return;
 
+  const session = chatSession;
   showMessage("nutzer", { text: question });
   questionField.value = "";
   isAnswering = true;
@@ -1296,7 +1578,8 @@ questionForm.addEventListener("submit", async (event) => {
       nutzer_id: userId,
     };
     const answer = await askQuestion(body, timer.setStatus);
-    rememberChat(answer.chat_id, answer.nutzer_id);
+    rememberUser(answer.nutzer_id);
+    if (session === chatSession) rememberChat(answer.chat_id);
     if (answer.tagesverbrauch) showDayTokens(answer.tagesverbrauch);
     showAnswer(answerElement, answer);
     fadeIn(answerElement);
@@ -1311,15 +1594,24 @@ questionForm.addEventListener("submit", async (event) => {
     isAnswering = false;
     updateSendButton();
     questionField.focus();
-    messageList.scrollTop = messageList.scrollHeight;
+    scrollMessagesToEnd();
   }
 });
 
+// Neue Nachrichten gleiten ins Bild; ein wiederhergestellter Chat steht sofort unten
+function scrollMessagesToEnd() {
+  const isInstant = isRestoringChat || prefersReducedMotion.matches;
+  messageList.scrollTo({ top: messageList.scrollHeight, behavior: isInstant ? "instant" : "smooth" });
+}
+
 // Das Backend legt Chat und Nutzer bei der ersten Frage an
-function rememberChat(newChatId, newUserId) {
+function rememberChat(newChatId) {
   chatId = newChatId;
-  userId = newUserId;
   storeValue("chat_id", chatId);
+}
+
+function rememberUser(newUserId) {
+  userId = newUserId;
   storeValue("nutzer_id", userId);
 }
 
