@@ -83,6 +83,7 @@ def query_handbook(conn: psycopg.Connection, handbook: dict, sql: str) -> dict:
             result["hinweis"] = MISSING_ID_NOTE
     except psycopg.Error as error:
         result["fehler"] = str(error).strip()
+        print(f"Tool query_modules, Handbuch {handbook['id']}: {result['fehler']}", flush=True)
     finally:
         conn.rollback()
     return result

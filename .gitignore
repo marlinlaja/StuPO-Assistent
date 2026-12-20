@@ -6,3 +6,4 @@ __pycache__/
 Claude.md
 documents/
 docker-compose.yml
+frontend/dev_server.py

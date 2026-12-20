@@ -870,9 +870,11 @@ body.resizing .pdf-viewer {
   overflow-y: auto;
   /* Der seitliche Rand gibt der Markierung der Belege Platz, sonst schneidet das Scrollen sie am Rand ab. */
   padding: 24px 20px 16px 24px;
-  -webkit-mask: linear-gradient(to bottom, transparent, #000 20px),
+  /* Oben unter der Leiste und unten über der Eingabe blendet der Text aus, wie in der linken Spalte. Unter der letzten Nachricht
+     ist mehr Platz (Abstand und Innenrand) als der Verlauf lang ist, am Ende liegt also kein Text darin. */
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 28px), transparent),
     linear-gradient(#000, #000) right / var(--scrollbar-lane) 100% no-repeat;
-  mask: linear-gradient(to bottom, transparent, #000 20px),
+  mask: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 28px), transparent),
     linear-gradient(#000, #000) right / var(--scrollbar-lane) 100% no-repeat;
 }
 
@@ -882,13 +884,13 @@ body.resizing .pdf-viewer {
   line-height: 1.65;
 }
 
-/* Deine Frage: eine graue Blase rechts */
+/* Deine Frage: eine graue Sprechblase rechts, die Ecke unten rechts zeigt auf den Rand */
 .message.user {
   width: fit-content;
   max-width: 88%;
   margin-left: auto;
   padding: 10px 16px;
-  border-radius: var(--r-l);
+  border-radius: var(--r-l) var(--r-l) var(--r-s) var(--r-l);
   background: var(--hover);
   white-space: pre-wrap;
 }
