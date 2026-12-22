@@ -1,7 +1,7 @@
 #!/bin/sh
 # Macht llm_leser (schema.sql) zum Login-Nutzer fuer das Tool query_modules: Als eigener Nutzer gibt es keine hoehere
 # Rolle, zu der eine Query zurueckwechseln koennte. Shell statt .sql, weil das Passwort aus .env kommt.
-# Laeuft automatisch nur beim ersten Start; zum Reparieren im Container erneut ausfuehren (beliebig oft moeglich).
+# Laeuft bei jedem Start des Containers (start.sh), deshalb beliebig oft ausfuehrbar.
 set -e
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -v passwort="$LESE_PASSWORT" <<'SQL'

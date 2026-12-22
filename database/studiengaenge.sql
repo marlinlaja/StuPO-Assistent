@@ -1,8 +1,8 @@
 -- Studiengänge und Prüfungsordnungen, die der Crawler lädt (geprüft gegen das Archiv und RWTHonline im Dezember 2026).
 --
--- Läuft bei einer leeren Datenbank automatisch nach schema.sql. In eine bestehende Datenbank im Datenbank-Container einspielen:
---   psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/3_studiengaenge.sql
--- Beliebig oft ausführbar: Was schon da ist (gleicher Studiengang bzw. gleiche PO), bleibt unverändert.
+-- Läuft bei jedem Start des Datenbank-Containers (start.sh), auch bei einer bestehenden Datenbank: Neue Einträge hier
+-- kommen mit "docker compose up --build" an. Beliebig oft ausführbar: Was schon da ist (gleicher Studiengang bzw. gleiche PO),
+-- bleibt unverändert; Änderungen an bestehenden Filtern müssen deshalb per UPDATE in die Datenbank.
 -- Der Crawler lädt die Dokumente beim nächsten Lauf (einmal am Tag oder nach einem Neustart des Dienstes).
 --
 -- Filter (siehe Kommentare in schema.sql): filter_po trifft alle Gesamtfassungen genau einer Ordnung; das Datum der Ordnung
