@@ -2,7 +2,7 @@ import logging
 import re
 from datetime import date, datetime
 from functools import cache
-from urllib.parse import urljoin
+from urllib.parse import unquote_plus, urljoin
 
 from bs4 import BeautifulSoup, Tag
 
@@ -14,7 +14,7 @@ from sources.models import RemoteDocument
 
 # --- Konstanten ---
 
-ARCHIVE_CHARSET = "iso-8859-1"
+FALLBACK_CHARSET = "iso-8859-1"
 ENGLISH_ICON_MARKER = "Englisch"
 DATE_FORMAT = "%d.%m.%Y"
 RESULT_COUNT = re.compile(r"Treffer\s+\d+\s*-\s*(\d+)\s+von\s+(\d+)")
@@ -29,18 +29,39 @@ COLUMN_KIND = 5
 
 # --- Archiv der amtlichen Bekanntmachungen ---
 
-# search_query steht unveraendert in der Such-URL und muss schon URL-kodiert sein, z. B. "%DCbergreifende+bachelor+master".
+# search_filter steht in der Such-URL und muss schon URL-kodiert sein, z. B. "%DCbergreifende+bachelor+master".
 @cache
-def find_archive_documents(search_query: str, document_type: str) -> tuple[RemoteDocument, ...]:
+def find_archive_documents(search_filter: str, document_type: str) -> tuple[RemoteDocument, ...]:
+    search_query, excluded_words = split_filter(search_filter)
     response = fetch(ARCHIVE_SEARCH_URL.format(query=search_query))
-    response.encoding = ARCHIVE_CHARSET
-    soup = BeautifulSoup(response.text, "html.parser")
+    soup = BeautifulSoup(decode_page(response.content), "html.parser")
     warn_if_paginated(soup, search_query)
 
     documents = []
     for row in soup.select("table.results tbody tr"):
-        documents += read_row(row, document_type)
+        documents += read_row(row, document_type, excluded_words)
     return tuple(documents)
+
+
+
+# Die Suche verknuepft alle Woerter mit UND und findet sie auch als Teil eines Wortes, einen Ausschluss kennt sie nicht.
+# Woerter mit "-" davor (z. B. -Lehramt) gehen deshalb nicht in die Suche, sondern verwerfen danach jeden Treffer, in dessen
+# Titel sie stehen.
+def split_filter(search_filter: str) -> tuple[str, tuple[str, ...]]:
+    words = search_filter.split("+")
+    search_words = [word for word in words if not word.startswith("-")]
+    excluded_words = [unquote_plus(word[1:], encoding=FALLBACK_CHARSET).lower() for word in words if word.startswith("-")]
+    return "+".join(search_words), tuple(excluded_words)
+
+
+
+# Das Archiv liefert inzwischen UTF-8, das Meta-Tag der Seite nennt aber noch ISO-8859-1. Ältere Antworten waren wirklich
+# ISO-8859-1, darin sind Umlaute kein gültiges UTF-8, daher der Rückfall.
+def decode_page(content: bytes) -> str:
+    try:
+        return content.decode("utf-8")
+    except UnicodeDecodeError:
+        return content.decode(FALLBACK_CHARSET)
 
 
 
@@ -51,9 +72,13 @@ def warn_if_paginated(soup: BeautifulSoup, search_query: str) -> None:
 
 
 
-def read_row(row: Tag, document_type: str) -> list[RemoteDocument]:
+def read_row(row: Tag, document_type: str, excluded_words: tuple[str, ...]) -> list[RemoteDocument]:
     cells = [read_cell_text(cell) for cell in row.find_all("td")]
     if len(cells) <= COLUMN_KIND or not is_full_version(cells[COLUMN_KIND]):
+        return []
+
+    title = cells[COLUMN_TITLE].lower()
+    if any(word in title for word in excluded_words):
         return []
 
     documents = []

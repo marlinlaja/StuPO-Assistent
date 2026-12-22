@@ -200,8 +200,8 @@ Table pruefungsordnung {
   jahr           integer [not null, note: 'z. B. 2022 für „PO 2022“']
 
   filter_upo           text [not null, note: 'Suchtext (URL-kodiert) für die Übergreifende Prüfungsordnung (ÜPO) im Archiv der amtlichen Bekanntmachungen, z. B. %DCbergreifende+bachelor+master']
-  filter_po            text [not null, note: 'Suchtext (URL-kodiert) für die fachspezifische Prüfungsordnung (PO) im Archiv der amtlichen Bekanntmachungen, z. B. Informatik+2022+Bachelor']
-  filter_modulhandbuch text [not null, note: 'Studiengangsnummer (pStpStpNr) des Modulhandbuchs in RWTHonline, z. B. 1900']
+  filter_po            text [not null, note: 'Suchtext (URL-kodiert, Umlaute als Latin-1 wie %DC) für die fachspezifische Prüfungsordnung (PO) im Archiv der amtlichen Bekanntmachungen. Jedes Wort muss im Titel stehen, auch als Teil eines Wortes; ein Wort mit - davor schließt Titel aus, die es enthalten (das macht der Crawler, die Suche kann es nicht), z. B. ordnung+Physik,+Bachelor+10/2023+-Lehramt']
+  filter_modulhandbuch text [not null, note: 'Studiengangsnummer (pStpStpNr) des Modulhandbuchs in RWTHonline, z. B. 1970; leer, wenn es dort keins gibt']
 
   indexes {
     (studiengang_id, jahr) [unique]

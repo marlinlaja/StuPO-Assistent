@@ -235,8 +235,8 @@ CREATE TABLE pruefungsordnung (
 
 COMMENT ON COLUMN pruefungsordnung.jahr IS 'z. B. 2022 für „PO 2022“';
 COMMENT ON COLUMN pruefungsordnung.filter_upo IS 'Suchtext (URL-kodiert) für die Übergreifende Prüfungsordnung (ÜPO) im Archiv der amtlichen Bekanntmachungen, z. B. %DCbergreifende+bachelor+master';
-COMMENT ON COLUMN pruefungsordnung.filter_po IS 'Suchtext (URL-kodiert) für die fachspezifische Prüfungsordnung (PO) im Archiv der amtlichen Bekanntmachungen, z. B. Informatik+2022+Bachelor';
-COMMENT ON COLUMN pruefungsordnung.filter_modulhandbuch IS 'Studiengangsnummer (pStpStpNr) des Modulhandbuchs in RWTHonline, z. B. 1900';
+COMMENT ON COLUMN pruefungsordnung.filter_po IS 'Suchtext (URL-kodiert, Umlaute als Latin-1 wie %DC) für die fachspezifische Prüfungsordnung (PO) im Archiv der amtlichen Bekanntmachungen. Jedes Wort muss im Titel stehen, auch als Teil eines Wortes; ein Wort mit - davor schließt Titel aus, die es enthalten (das macht der Crawler, die Suche kann es nicht), z. B. ordnung+Physik,+Bachelor+10/2023+-Lehramt';
+COMMENT ON COLUMN pruefungsordnung.filter_modulhandbuch IS 'Studiengangsnummer (pStpStpNr) des Modulhandbuchs in RWTHonline, z. B. 1970; leer, wenn es dort keins gibt';
 
 -- n:m – Dokumente, die zu einer Prüfungsordnung gehören
 CREATE TABLE zugehoerig (
